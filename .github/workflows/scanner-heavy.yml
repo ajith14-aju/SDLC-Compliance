@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   sonarqube:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request_target'
+    if: vars.SONAR_PROJECT_KEY != '' && vars.SONAR_HOST_URL != '' && (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request_target')
     concurrency:
       group: sonarqube-community-projects
       cancel-in-progress: false

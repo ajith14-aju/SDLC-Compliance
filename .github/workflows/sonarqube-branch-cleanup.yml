@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   cleanup:
-    if: github.ref == 'refs/heads/main'
+    if: vars.SONAR_PROJECT_KEY != '' && vars.SONAR_HOST_URL != '' && github.ref == 'refs/heads/main'
     concurrency:
       group: sonarqube-community-projects
       cancel-in-progress: false
