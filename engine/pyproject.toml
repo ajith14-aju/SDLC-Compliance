@@ -30,7 +30,8 @@ sdlc-dast-targets = "app.scanners.dast_targets:main"
 test = [
   "pytest>=8.3",
   "hypothesis>=6.120",
-  "schemathesis>=3.38,<5",
+  "schemathesis>=4.35,<5",
+  "opentelemetry-api>=1.45,<1.46",
   "types-PyYAML>=6.0",
   "types-jsonschema>=4.23",
 ]
