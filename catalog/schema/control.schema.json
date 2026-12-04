@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sdlc.local/catalog/schema/control.schema.json",
+  "title": "Council SDLC control",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "control_id",
+    "framework",
+    "framework_version",
+    "source_ref",
+    "title",
+    "paraphrase",
+    "sdlc_stage",
+    "owner_council",
+    "check_type",
+    "evidence_source",
+    "severity",
+    "enforcement",
+    "params",
+    "remediation_hint",
+    "ai_generated",
+    "verified_by",
+    "verified_on",
+    "source_url"
+  ],
+  "properties": {
+    "control_id": {
+      "type": "string",
+      "pattern": "^CTRL-[A-Z0-9]+-[0-9]{3}$"
+    },
+    "framework": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "framework_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "paraphrase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sdlc_stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner_council": {
+      "type": "string",
+      "minLength": 1
+    },
+    "check_type": {
+      "enum": ["automated", "semi_automated", "manual"]
+    },
+    "evidence_source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+    "enforcement": {
+      "enum": ["block", "warn", "info"]
+    },
+    "params": {
+      "type": "object",
+      "required": ["finding_category"],
+      "properties": {
+        "finding_category": {
+          "enum": ["secret", "sca", "other"]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/jsonValue"
+      }
+    },
+    "remediation_hint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ai_generated": {
+      "type": "boolean"
+    },
+    "verified_by": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "^[^@]+$"
+    },
+    "verified_on": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "jsonValue": {
+      "anyOf": [
+        {"type": ["string", "number", "integer", "boolean", "null"]},
+        {"type": "array", "items": {"$ref": "#/$defs/jsonValue"}},
+        {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/jsonValue"}
+        }
+      ]
+    }
+  }
+}

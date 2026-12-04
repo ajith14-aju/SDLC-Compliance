@@ -1,0 +1,41 @@
+# Local-only DAST evaluation targets (OWASP Juice Shop, OWASP WebGoat, OWASP Benchmark).
+# SECURITY: Bound strictly to 127.0.0.1 on an isolated internal network.
+# DAST scanners MUST ONLY target these local containers and never external hosts.
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v17.1.1
+    container_name: sdlc-eval-juice-shop
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: unsafe
+    networks:
+      - eval-dast-net
+    restart: "no"
+
+  webgoat:
+    image: webgoat/webgoat:v2023.8
+    container_name: sdlc-eval-webgoat
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    environment:
+      WEBGOAT_HOST: 127.0.0.1
+      WEBWOLF_HOST: 127.0.0.1
+    networks:
+      - eval-dast-net
+    restart: "no"
+
+  owasp-benchmark:
+    image: owasp/benchmark:latest
+    container_name: sdlc-eval-owasp-benchmark
+    ports:
+      - "127.0.0.1:8443:8443"
+    networks:
+      - eval-dast-net
+    restart: "no"
+
+networks:
+  eval-dast-net:
+    driver: bridge
+    internal: false

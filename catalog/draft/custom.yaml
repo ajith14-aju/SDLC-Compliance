@@ -1,0 +1,699 @@
+- control_id: CTRL-CUSTOM-001
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-001
+  title: Apply repository naming conventions
+  paraphrase: Repository artifacts should follow the naming rules approved for their owning product.
+  sdlc_stage: requirements
+  owner_council: requirements
+  check_type: semi_automated
+  evidence_source: Repository metadata and naming-policy lint results
+  severity: low
+  enforcement: warn
+  params:
+    finding_category: other
+    pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  remediation_hint: Rename the artifact to match the approved lowercase hyphenated convention.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-007
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-007
+  title: Define architecture trust boundaries
+  paraphrase: System entrypoints, external principals, and trust boundaries should be explicit.
+  sdlc_stage: design
+  owner_council: design
+  check_type: semi_automated
+  evidence_source: Architecture description and component boundary diagram
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    design_check:
+      match_any:
+        - trust boundary
+        - trust boundaries
+        - external principal
+  remediation_hint: Identify external principals, entrypoints, and trust boundaries in the design.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-008
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-008
+  title: Validate schemas at trust boundaries
+  paraphrase: External data contracts should be validated and reject unexpected fields.
+  sdlc_stage: design
+  owner_council: design
+  check_type: semi_automated
+  evidence_source: Design schemas and positive/negative example payloads
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    design_check:
+      match_any:
+        - schema validation
+        - json schema
+        - contract validation
+  remediation_hint: Define versioned schemas and test valid, invalid, and unexpected-field cases.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-009
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-009
+  title: Prevent credential and token replay
+  paraphrase: Authentication tokens should resist replay and be bound to a verified principal.
+  sdlc_stage: design
+  owner_council: design
+  check_type: semi_automated
+  evidence_source: Identity token lifecycle and replay-protection design
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    design_check:
+      match_any:
+        - single-use token
+        - single use token
+        - one-time nonce
+      reject_any:
+        - not single-use
+        - not single use
+        - without one-time nonce
+        - no nonce
+        - reusable
+        - can be replayed
+  remediation_hint: Use single-use tokens or one-time nonces and reject reuse; bind authorization to a verified principal.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-006
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-006
+  title: Prevent hard-coded secrets
+  paraphrase: Detected secret material must be removed and its credential rotated when exposure is possible.
+  sdlc_stage: security
+  owner_council: security
+  check_type: automated
+  evidence_source: Secret scanner SARIF result with a content-addressed evidence reference
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: secret
+  remediation_hint: Remove the secret, rotate it if real, and use an approved secret store.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-002
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-002
+  title: Prohibit unsafe dynamic execution
+  paraphrase: High-risk dynamic-code and unsafe-deserialization APIs require an approved exception.
+  sdlc_stage: development
+  owner_council: security
+  check_type: automated
+  evidence_source: Static-analysis finding with file and line evidence
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    banned_symbols:
+      - eval
+      - exec
+      - pickle.loads
+  remediation_hint: Replace the call with a safe parser or constrained implementation.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-003
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-003
+  title: Require requirement traceability on pull requests
+  paraphrase: A change should identify the requirement or approved change record it implements.
+  sdlc_stage: requirements
+  owner_council: requirements
+  check_type: automated
+  evidence_source: Pull-request metadata and linked requirement identifier
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    required_prefix: REQ-
+  remediation_hint: Add the applicable REQ identifier to the pull-request description or linked change record.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-004
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-004
+  title: Block prohibited GPL dependencies
+  paraphrase: Proprietary products should not include dependencies disallowed by the approved license policy.
+  sdlc_stage: development
+  owner_council: security
+  check_type: automated
+  evidence_source: Software composition analysis with package and license evidence
+  severity: high
+  enforcement: block
+  params:
+    finding_category: sca
+    prohibited_licenses:
+      - GPL-2.0-only
+      - GPL-2.0-or-later
+      - GPL-3.0-only
+      - GPL-3.0-or-later
+  remediation_hint: Replace the dependency or obtain a documented legal and policy decision before use.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-005
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-005
+  title: Keep dependencies and lockfiles reproducible
+  paraphrase: Dependency updates should pin versions and keep the committed lockfile synchronized.
+  sdlc_stage: development
+  owner_council: development
+  check_type: automated
+  evidence_source: Manifest and lockfile consistency check
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    require_lockfile: true
+  remediation_hint: Pin the dependency version and regenerate the applicable lockfile.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-010
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-010
+  title: Track code-quality regressions
+  paraphrase: Changes should not regress quality measures without review and a documented follow-up.
+  sdlc_stage: development
+  owner_council: development
+  check_type: semi_automated
+  evidence_source: Base and review SonarQube metric snapshots with evidence references
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    metrics:
+      - bugs
+      - vulnerabilities
+      - code_smells
+      - duplicated_lines_density
+      - coverage
+  remediation_hint: Review the metric regression and add focused tests or refactor the changed code.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-011
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-011
+  title: Verify performance-sensitive changes
+  paraphrase: Performance-sensitive changes need benchmark or load and latency test evidence.
+  sdlc_stage: testing
+  owner_council: testing
+  check_type: semi_automated
+  evidence_source: Changed code lines and linked benchmark, load, or latency test output
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    evidence_terms:
+      - benchmark
+      - load test
+      - latency
+      - throughput
+  remediation_hint: Add a focused benchmark or load/latency test for the changed hot path.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-012
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-012
+  title: Resolve merge conflicts before review
+  paraphrase: Changes must have conflict markers resolved before they can be reliably reviewed.
+  sdlc_stage: development
+  owner_council: development
+  check_type: automated
+  evidence_source: Unified-diff conflict-marker detection
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Resolve all conflict markers and regenerate the diff before review.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-013
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-013
+  title: Detect flaky tests from CI history
+  paraphrase: Mixed outcomes for the same test, workflow, and commit across distinct runs must fail the stability control.
+  sdlc_stage: testing
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: Content-addressed CI test run history and JUnit reports
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    minimum_distinct_runs: 2
+    group_by:
+      - test_id
+      - test_name
+      - workflow_ref
+      - commit_sha
+  remediation_hint: Investigate nondeterministic test behavior and rerun the affected tests after fixing it.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-014
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-014
+  title: Require unit and integration CI checks
+  paraphrase: Exact configured unit and integration status contexts must be required by branch protection and pass on the PR head.
+  sdlc_stage: testing
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: GitHub branch protection, check-runs, and commit-status API responses
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    required_unit_checks:
+      - unit-tests
+    required_integration_checks:
+      - integration-tests
+    require_success_on_head: true
+  remediation_hint: Configure the required unit and integration contexts and obtain successful results for the current PR head.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-015
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-015
+  title: Enforce pipeline hygiene
+  paraphrase: CI workflows use immutable action references, explicit read-only permissions, bounded timeouts, and unsuppressed required failures.
+  sdlc_stage: ci_cd
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: SHA-256 hashed GitHub Actions workflow files
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    require_action_sha_pin: true
+    require_explicit_read_only_permissions: true
+    require_job_timeout: true
+    maximum_job_timeout_minutes: 60
+    reject_continue_on_error: true
+    reject_pull_request_target_inline_shell: true
+    reject_pull_request_target_secrets: true
+    reject_pull_request_target_protected_environment: true
+  remediation_hint: Pin external actions to full commit SHAs, grant read-only token permissions, add finite timeouts, and fail required jobs explicitly.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-016
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-016
+  title: Prevent and detect gate bypass
+  paraphrase: Enforce administrator protection, reject pull-request and active inherited-ruleset bypass actors, and detect branch-policy override events.
+  sdlc_stage: ci_cd
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: GitHub branch protection, repository rulesets, and organization audit-log API responses
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: other
+    require_admin_enforcement: true
+    reject_classic_review_bypass_allowances: true
+    reject_active_ruleset_bypass_actors: true
+    require_audit_log: true
+  remediation_hint: Enable administrator enforcement, remove ruleset bypass actors, and investigate every recorded override.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-017
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-017
+  title: Require independent pull-request approvals
+  paraphrase: Require non-author human approvals on the current PR head and enforce CODEOWNERS review protection.
+  sdlc_stage: ci_cd
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: GitHub branch protection, pull-request, and review API responses
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    minimum_approvals: 1
+    exclude_author: true
+    require_current_head_approval: true
+    require_code_owner_reviews: true
+  remediation_hint: Obtain the required independent approvals on the latest PR commit and enable CODEOWNERS review protection.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-018
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-018
+  title: Require staged rollout plans
+  paraphrase: Releases define progressive traffic stages, a full-rollout target, and rollback triggers.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Versioned deployment plan and staged rollout configuration
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-018
+  remediation_hint: Define increasing rollout stages through 100 percent traffic and a measurable rollback trigger.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-019
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-019
+  title: Preserve migration compatibility
+  paraphrase: Schema migrations remain backward-compatible and are tested with the previous application version.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Migration review and prior-version compatibility test results
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-019
+  remediation_hint: Use expand-contract migrations, defer destructive operations, and test the previous version.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-020
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-020
+  title: Check API compatibility
+  paraphrase: Release API changes are evaluated for breaking changes against the prior contract.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Versioned API compatibility report
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-020
+  remediation_hint: Resolve or explicitly approve breaking API changes before release.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-021
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-021
+  title: Evaluate release dependencies
+  paraphrase: Release dependencies have no critical or high vulnerabilities, prohibited licenses, or unpinned versions.
+  sdlc_stage: release
+  owner_council: release
+  check_type: automated
+  evidence_source: Dependency vulnerability, license, and lockfile scan results
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: sca
+    release_check_id: CTRL-CUSTOM-021
+  remediation_hint: Resolve vulnerable dependencies, prohibited licenses, and unpinned versions or record an approved exception.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-022
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-022
+  title: Prevent exposed release keys
+  paraphrase: Complete release secret scans report no exposed keys.
+  sdlc_stage: release
+  owner_council: release
+  check_type: automated
+  evidence_source: Secret scanner result for the release commit and artifacts
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: secret
+    release_check_id: CTRL-CUSTOM-022
+  remediation_hint: Remove exposed secrets, rotate affected credentials, and rerun the complete scan.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-023
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-023
+  title: Require complete operational runbooks
+  paraphrase: The release runbook covers service overview, dashboards, escalation, communications, recovery, and ownership.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Versioned operational runbook review
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-023
+  remediation_hint: Add each missing operational section and record the reviewed runbook evidence.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-024
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-024
+  title: Test release rollback plans
+  paraphrase: Release rollback plans contain executable steps and evidence of a successful rehearsal.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Versioned rollback plan and rehearsal results
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-024
+  remediation_hint: Document rollback steps and successfully rehearse the rollback before release.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-025
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-025
+  title: Analyze post-release logs
+  paraphrase: Post-release logs are analyzed and incidents have linked root-cause evidence.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Post-release log analysis, incident records, and root-cause evidence
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-025
+  remediation_hint: Analyze logs after deployment and link root-cause evidence for every reported incident.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-026
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-026
+  title: Verify timeout resilience
+  paraphrase: Timeout behavior is explicitly configured and passes a resilience test.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Timeout configuration and failure-injection test results
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-026
+  remediation_hint: Configure bounded timeouts and verify their behavior under slow or unavailable dependencies.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-027
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-027
+  title: Verify circuit-breaker resilience
+  paraphrase: Circuit breakers define positive thresholds and pass failure-mode tests.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Circuit-breaker configuration and failure-injection test results
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-027
+  remediation_hint: Configure circuit-breaker thresholds and prove the breaker opens and recovers under failure.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-028
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-028
+  title: Verify rate-limit resilience
+  paraphrase: Rate limits define a positive request window and pass limit-enforcement tests.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Rate-limit configuration and enforcement test results
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-028
+  remediation_hint: Configure a bounded rate limit and prove excess requests are constrained as intended.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-029
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-029
+  title: Review release exposure drift
+  paraphrase: Changes to public exposure are compared with a recorded baseline and approved.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Exposure baseline, current inventory, and change approvals
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-029
+  remediation_hint: Investigate and approve every exposure change or restore the intended baseline.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-030
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-030
+  title: Review release permission drift
+  paraphrase: Changes to effective permissions are compared with a recorded baseline and approved.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Permission baseline, current access inventory, and change approvals
+  severity: critical
+  enforcement: block
+  params:
+    finding_category: other
+    release_check_id: CTRL-CUSTOM-030
+  remediation_hint: Investigate and approve every permission change or restore least-privilege access.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-031
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-031
+  title: Prevent manual production deployments
+  paraphrase: Deployments to configured protected environments use the approved automated deployment application.
+  sdlc_stage: ci_cd
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: GitHub repository deployments API and configured protected-environment policy
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    require_automated_origin: true
+    unknown_origin_is_unavailable: true
+  remediation_hint: Route protected-environment deployments through the approved CI workflow and investigate unknown origins.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources
+- control_id: CTRL-CUSTOM-032
+  framework: company-custom
+  framework_version: 1.0.0
+  source_ref: CUST-032
+  title: Limit excessive repository permissions
+  paraphrase: Repository collaborator privileges do not exceed the configured maximum without an approved numeric user-ID exception.
+  sdlc_stage: ci_cd
+  owner_council: ci_cd
+  check_type: automated
+  evidence_source: GitHub repository collaborators API and versioned least-privilege policy
+  severity: high
+  enforcement: block
+  params:
+    finding_category: other
+    default_maximum_permission: push
+    roles_above_default:
+      - maintain
+      - admin
+  remediation_hint: Reduce repository permissions to the configured least-privilege ceiling.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: catalog/frameworks/company-custom/README.md#company-custom-control-sources

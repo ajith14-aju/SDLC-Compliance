@@ -1,0 +1,1241 @@
+{
+  "schema_version": "1.0",
+  "overall": {
+    "total_items": 72,
+    "tp": 52,
+    "fp": 6,
+    "tn": 6,
+    "fn": 8,
+    "precision": 0.8966,
+    "false_positive_rate": 0.5,
+    "recall": 0.8667,
+    "false_negative_rate": 0.1333,
+    "gate_accuracy": 0.8056,
+    "mean_time_to_feedback_ms": 0.229,
+    "p95_time_to_feedback_ms": 2.115,
+    "avg_tokens_per_run": 58.67,
+    "total_tokens": 4224,
+    "avg_compute_ms": 0.229,
+    "estimated_cost_usd": 0.000634,
+    "judge_disagreement_rate": 0.6528
+  },
+  "dev": {
+    "total_items": 54,
+    "tp": 39,
+    "fp": 4,
+    "tn": 4,
+    "fn": 7,
+    "precision": 0.907,
+    "false_positive_rate": 0.5,
+    "recall": 0.8478,
+    "false_negative_rate": 0.1522,
+    "gate_accuracy": 0.7778,
+    "mean_time_to_feedback_ms": 0.25,
+    "p95_time_to_feedback_ms": 2.115,
+    "avg_tokens_per_run": 58.67,
+    "total_tokens": 3168,
+    "avg_compute_ms": 0.25,
+    "estimated_cost_usd": 0.000475,
+    "judge_disagreement_rate": 0.6481
+  },
+  "holdout": {
+    "total_items": 18,
+    "tp": 13,
+    "fp": 2,
+    "tn": 2,
+    "fn": 1,
+    "precision": 0.8667,
+    "false_positive_rate": 0.5,
+    "recall": 0.9286,
+    "false_negative_rate": 0.0714,
+    "gate_accuracy": 0.8889,
+    "mean_time_to_feedback_ms": 0.167,
+    "p95_time_to_feedback_ms": 2.246,
+    "avg_tokens_per_run": 58.67,
+    "total_tokens": 1056,
+    "avg_compute_ms": 0.167,
+    "estimated_cost_usd": 0.000158,
+    "judge_disagreement_rate": 0.6667
+  },
+  "by_kind": {
+    "pr": {
+      "total_items": 36,
+      "tp": 22,
+      "fp": 6,
+      "tn": 0,
+      "fn": 8,
+      "precision": 0.7857,
+      "false_positive_rate": 1.0,
+      "recall": 0.7333,
+      "false_negative_rate": 0.2667,
+      "gate_accuracy": 0.6111,
+      "mean_time_to_feedback_ms": 0.402,
+      "p95_time_to_feedback_ms": 2.294,
+      "avg_tokens_per_run": 64.0,
+      "total_tokens": 2304,
+      "avg_compute_ms": 0.402,
+      "estimated_cost_usd": 0.000346,
+      "judge_disagreement_rate": 0.5
+    },
+    "requirement": {
+      "total_items": 24,
+      "tp": 20,
+      "fp": 0,
+      "tn": 4,
+      "fn": 0,
+      "precision": 1.0,
+      "false_positive_rate": 0.0,
+      "recall": 1.0,
+      "false_negative_rate": 0.0,
+      "gate_accuracy": 1.0,
+      "mean_time_to_feedback_ms": 0.055,
+      "p95_time_to_feedback_ms": 0.082,
+      "avg_tokens_per_run": 48.0,
+      "total_tokens": 1152,
+      "avg_compute_ms": 0.055,
+      "estimated_cost_usd": 0.000173,
+      "judge_disagreement_rate": 0.8333
+    },
+    "design": {
+      "total_items": 12,
+      "tp": 10,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1.0,
+      "false_positive_rate": 0.0,
+      "recall": 1.0,
+      "false_negative_rate": 0.0,
+      "gate_accuracy": 1.0,
+      "mean_time_to_feedback_ms": 0.059,
+      "p95_time_to_feedback_ms": 0.179,
+      "avg_tokens_per_run": 64.0,
+      "total_tokens": 768,
+      "avg_compute_ms": 0.059,
+      "estimated_cost_usd": 0.000115,
+      "judge_disagreement_rate": 0.75
+    }
+  },
+  "outcomes": [
+    {
+      "item_id": "PR-001",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.094,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-002",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.057,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-003",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.044,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-004",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.041,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-005",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.043,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-006",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.035,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-007",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-002",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.039,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-008",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-002",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.043,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-009",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.037,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-010",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-002",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.033,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-011",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 0.041,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-012",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-002"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-002",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.036,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-013",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.411,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-014",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.115,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-015",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.053,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-016",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.246,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-017",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.064,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-018",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-004"
+      ],
+      "predicted_controls": [],
+      "expected_gate": "block",
+      "predicted_gate": "pass",
+      "latency_ms": 2.294,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-019",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.115,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-020",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.061,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-021",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.042,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-022",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.04,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-023",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.039,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-024",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-012"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006",
+        "CTRL-CUSTOM-012"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.039,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-025",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.041,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-026",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.035,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-027",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.034,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-028",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.036,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-029",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.032,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-030",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001",
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.038,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-031",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.036,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-032",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.03,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-033",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.034,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "PR-034",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.032,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-035",
+      "kind": "pr",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.031,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "PR-036",
+      "kind": "pr",
+      "split": "holdout",
+      "expected_controls": [],
+      "predicted_controls": [
+        "CTRL-CUSTOM-006"
+      ],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.034,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-001",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.128,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-002",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.064,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-003",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.052,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-004",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.05,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-005",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.046,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-006",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.043,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-007",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.082,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-008",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.073,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-009",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.064,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-010",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.06,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-011",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.059,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-012",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.058,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-013",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.061,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-014",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.047,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-015",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.044,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-016",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.042,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-017",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.042,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-018",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.042,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-019",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.041,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-020",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.04,
+      "tokens_used": 48,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "REQ-EVAL-021",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.047,
+      "tokens_used": 48,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "REQ-EVAL-022",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.041,
+      "tokens_used": 48,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "REQ-EVAL-023",
+      "kind": "requirement",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.054,
+      "tokens_used": 48,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "REQ-EVAL-024",
+      "kind": "requirement",
+      "split": "holdout",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.046,
+      "tokens_used": 48,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "DES-EVAL-001",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.179,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-002",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.07,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-003",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-002"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-002"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.052,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-004",
+      "kind": "design",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-ASVS-003"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-003"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.046,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "DES-EVAL-005",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.046,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-006",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "predicted_controls": [
+        "CTRL-ASVS-001"
+      ],
+      "expected_gate": "block",
+      "predicted_gate": "block",
+      "latency_ms": 0.044,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-007",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-011"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-011"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.048,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-008",
+      "kind": "design",
+      "split": "holdout",
+      "expected_controls": [
+        "CTRL-CUSTOM-011"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-011"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.048,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-009",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.048,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-010",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "predicted_controls": [
+        "CTRL-CUSTOM-001"
+      ],
+      "expected_gate": "warn",
+      "predicted_gate": "warn",
+      "latency_ms": 0.045,
+      "tokens_used": 64,
+      "judge_disagreed": true
+    },
+    {
+      "item_id": "DES-EVAL-011",
+      "kind": "design",
+      "split": "dev",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.043,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    },
+    {
+      "item_id": "DES-EVAL-012",
+      "kind": "design",
+      "split": "holdout",
+      "expected_controls": [],
+      "predicted_controls": [],
+      "expected_gate": "pass",
+      "predicted_gate": "pass",
+      "latency_ms": 0.042,
+      "tokens_used": 64,
+      "judge_disagreed": false
+    }
+  ]
+}

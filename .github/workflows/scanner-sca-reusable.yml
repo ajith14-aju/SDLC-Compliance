@@ -1,0 +1,126 @@
+name: Customer-side Trivy and OSV-Scanner gate
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: Trusted base commit containing the catalog and engine
+        required: true
+        type: string
+      head:
+        description: Commit under review
+        required: true
+        type: string
+      exposure:
+        description: Deployment exposure used for deterministic prioritization
+        required: false
+        default: development
+        type: string
+      container_image:
+        description: Immutable container image reference pinned by SHA-256 digest
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.base }}
+          path: trusted-base
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.head }}
+          path: workspace
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        with:
+          go-version: "1.26.2"
+      - name: Install pinned engine, Trivy, and OSV-Scanner
+        run: |
+          python -m pip install "$GITHUB_WORKSPACE/trusted-base/engine"
+          go install github.com/aquasecurity/trivy/cmd/trivy@v0.77.0
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Install OPA
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Generate Trivy SARIF
+        working-directory: workspace
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sca-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-sca-temp
+          CONTAINER_IMAGE: ${{ inputs.container_image }}
+        run: |
+          if [ -z "$CONTAINER_IMAGE" ]; then
+            echo "Set the SDLC_CONTAINER_IMAGE repository variable to an immutable SHA-256 image reference." >&2
+            exit 2
+          fi
+          sdlc scan --tool trivy --image "$CONTAINER_IMAGE" \
+            --output "$RUNNER_TEMP/trivy.sarif"
+      - name: Generate OSV-Scanner SARIF
+        working-directory: workspace
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sca-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-sca-temp
+        run: |
+          sdlc scan --tool osv-scanner --output "$RUNNER_TEMP/osv-scanner.sarif"
+      - name: Run authoritative engine policy gate
+        working-directory: workspace
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sca-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/trusted-base/policies/rego/gate.rego
+          SDLC_EXPOSURE: ${{ inputs.exposure }}
+        shell: bash
+        run: |
+          set +e
+          sdlc gate \
+            --sarif "$RUNNER_TEMP/trivy.sarif" \
+            --sarif "$RUNNER_TEMP/osv-scanner.sarif" \
+            --catalog-root "$GITHUB_WORKSPACE/trusted-base/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/trusted-base/catalog/scanner-mappings.yaml" \
+            --exposure "$SDLC_EXPOSURE" > "$RUNNER_TEMP/sca-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/trusted-base/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/sca-gate.json"
+          exit "$result"
+      - name: Verify local gate ledger
+        if: always()
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sca-state
+        run: |
+          if [ -f "$SDLC_STATE_DIR/ledger.jsonl" ]; then
+            sdlc-ledger verify --ledger "$SDLC_STATE_DIR/ledger.jsonl" \
+              --public-key "$SDLC_STATE_DIR/local-dev-ed25519.pub"
+          fi
+      - name: Preserve SCA SARIF artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sca-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/trivy.sarif
+            ${{ runner.temp }}/osv-scanner.sarif
+            ${{ runner.temp }}/sdlc-sca-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-sca-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-sca-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-sca-state/runs/
+            ${{ runner.temp }}/sdlc-sca-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,101 @@
+name: Customer-side Semgrep gate
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: Trusted base commit containing the catalog and engine
+        required: true
+        type: string
+      head:
+        description: Commit under review
+        required: true
+        type: string
+      exposure:
+        description: Deployment exposure used for deterministic prioritization
+        required: false
+        default: development
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.base }}
+          path: trusted-base
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.head }}
+          path: workspace
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install pinned engine, Semgrep, and OPA
+        run: |
+          python -m pip install "$GITHUB_WORKSPACE/trusted-base/engine"
+          python -m pip install "semgrep==1.140.0"
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Generate SARIF with catalog-owned Semgrep rules
+        working-directory: workspace
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-semgrep-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-semgrep-temp
+        run: |
+          sdlc scan --tool semgrep \
+            --config "$GITHUB_WORKSPACE/trusted-base/catalog/scanner-rules/semgrep.yaml" \
+            --output "$RUNNER_TEMP/semgrep.sarif"
+      - name: Run authoritative engine policy gate
+        working-directory: workspace
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-semgrep-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/trusted-base/policies/rego/gate.rego
+          SDLC_EXPOSURE: ${{ inputs.exposure }}
+        shell: bash
+        run: |
+          set +e
+          sdlc gate --sarif "$RUNNER_TEMP/semgrep.sarif" \
+            --catalog-root "$GITHUB_WORKSPACE/trusted-base/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/trusted-base/catalog/scanner-mappings.yaml" \
+            --exposure "$SDLC_EXPOSURE" > "$RUNNER_TEMP/semgrep-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/trusted-base/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/semgrep-gate.json"
+          exit "$result"
+      - name: Verify local gate ledger
+        if: always()
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-semgrep-state
+        run: |
+          if [ -f "$SDLC_STATE_DIR/ledger.jsonl" ]; then
+            sdlc-ledger verify --ledger "$SDLC_STATE_DIR/ledger.jsonl" \
+              --public-key "$SDLC_STATE_DIR/local-dev-ed25519.pub"
+          fi
+      - name: Preserve Semgrep SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: semgrep-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/semgrep.sarif
+            ${{ runner.temp }}/sdlc-semgrep-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-semgrep-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-semgrep-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-semgrep-state/runs/
+            ${{ runner.temp }}/sdlc-semgrep-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30

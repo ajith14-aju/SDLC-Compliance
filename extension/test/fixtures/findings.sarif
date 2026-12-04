@@ -1,0 +1,57 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "results": [
+        {
+          "ruleId": "CTRL-SEC-001",
+          "level": "error",
+          "properties": {
+            "control_id": "CTRL-SEC-001",
+            "decision": "block"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/blocked.py" },
+                "region": { "startLine": 7 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CTRL-TEST-002",
+          "level": "warning",
+          "properties": {
+            "control_id": "CTRL-TEST-002",
+            "decision": "warn"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/warning.py" },
+                "region": { "startLine": 3 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CTRL-AUDIT-003",
+          "level": "note",
+          "properties": {
+            "control_id": "CTRL-AUDIT-003",
+            "decision": "info"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/info.py" },
+                "region": { "startLine": 9 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

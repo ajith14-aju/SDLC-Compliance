@@ -1,0 +1,13 @@
+{
+  "container.sdlcGovernance": "SDLC Governance",
+  "view.gates": "Gate Status",
+  "view.findings": "Findings",
+  "view.traceability": "Traceability",
+  "view.exceptions": "Exceptions",
+  "view.councils": "Councils Activity",
+  "cmd.openTraceabilityWebview": "SDLC: Open Traceability Matrix",
+  "cmd.openEvidenceBundleWebview": "SDLC: Open Evidence Bundle Viewer",
+  "cmd.openCatalogBrowserWebview": "SDLC: Open Control Catalog Browser",
+  "cmd.filterFindings": "SDLC: Filter / Search Findings",
+  "cmd.groupFindings": "SDLC: Group Findings (Stage / Control / Severity)"
+}

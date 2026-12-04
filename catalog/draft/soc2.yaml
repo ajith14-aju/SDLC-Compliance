@@ -1,0 +1,152 @@
+- control_id: CTRL-SOC2-001
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC6.1
+  title: Restrict logical access
+  paraphrase: Access to systems and data should be limited to approved identities and responsibilities.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Access review records and identity-provider configuration
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Review assigned access, remove unnecessary privileges, and retain the approval evidence.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-002
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC6.2
+  title: Approve identity access
+  paraphrase: New or changed access should be linked to an authorized request and reviewed for appropriateness.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Joiner-mover-leaver tickets and access approval events
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Attach the approved request and reconcile the granted access with the user's current duties.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-003
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC6.3
+  title: Review privilege assignments
+  paraphrase: Privileged actions and role assignments should be explicitly authorized and limited to business need.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Role assignments, privilege reviews, and approval records
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Remove unjustified privileges and document an independent approval for retained access.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-004
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC6.6
+  title: Protect external data flows
+  paraphrase: External system connections should be authorized, monitored, and protected against unauthorized access.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Network configuration, access rules, and connection monitoring
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Restrict the connection path and verify that approved protections are enabled.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-005
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC7.2
+  title: Monitor security-relevant activity
+  paraphrase: Security events should be collected and reviewed to identify unexpected or potentially harmful activity.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Central monitoring configuration and review records
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Define event coverage and route material alerts to an accountable responder.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-006
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC7.3
+  title: Evaluate detected events
+  paraphrase: Potential incidents should be assessed, classified, and escalated using documented criteria.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: manual
+  evidence_source: Incident triage and escalation records
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Record the assessment, classification, rationale, and escalation outcome for each event.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-007
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC7.4
+  title: Respond to security incidents
+  paraphrase: Confirmed incidents should trigger an owned response process with tracked recovery actions.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: manual
+  evidence_source: Incident response case records and recovery evidence
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Assign a responder, preserve evidence, and track the approved containment and recovery steps.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+- control_id: CTRL-SOC2-008
+  framework: soc2
+  framework_version: 2017-tsc-revised-points-of-focus-2022
+  source_ref: CC8.1
+  title: Govern production changes
+  paraphrase: Production changes should be authorized, tested, reviewed, and traceable to an approved change record.
+  sdlc_stage: release
+  owner_council: release
+  check_type: semi_automated
+  evidence_source: Pull-request review, CI results, and deployment records
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Link the release to its reviewed change, passing tests, and deployment approval.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022

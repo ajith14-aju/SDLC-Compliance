@@ -1,0 +1,69 @@
+# Model aliases are resolved by the configured private-model gateway.
+councils:
+  collaborative-review:
+    council_id: collaborative-review
+    workers:
+      - agent_id: peer-a
+        role: independent reviewer
+        model: local/private-general
+        prompt_variant: inspect the evidence and propose a practical option
+      - agent_id: peer-b
+        role: independent reviewer
+        model: local/private-reasoning
+        prompt_variant: prioritize counterexamples and operational trade-offs
+      - agent_id: peer-c
+        role: independent reviewer
+        model: local/private-code
+        prompt_variant: prioritize implementation consequences and testability
+  competitive-review:
+    council_id: competitive-review
+    workers:
+      - agent_id: blue-producer
+        role: blue-team producer
+        model: local/private-general
+        prompt_variant: propose a solution within the orchestrator scope
+      - agent_id: red-challenger
+        role: red-team challenger
+        model: local/private-security
+        prompt_variant: challenge claims and report evidence-backed shortcomings
+  design:
+    council_id: design
+    workers:
+      - agent_id: design-producer
+        role: design producer
+        model: local/private-general
+        prompt_variant: summarize the design and map implementation coverage to REQ-IDs
+      - agent_id: design-threat-challenger
+        role: STRIDE threat-model challenger
+        model: local/private-security
+        prompt_variant: report evidence-backed STRIDE threats and narrow mitigations
+  hybrid-review:
+    council_id: hybrid-review
+    workers:
+      - agent_id: analyzer
+        role: analyst and patch producer
+        model: local/private-general
+        prompt_variant: analyze, then address only explicit challenge requests
+      - agent_id: challenger
+        role: independent challenger
+        model: local/private-reasoning
+        prompt_variant: identify specific shortcomings and define a measurable quality bar
+  testing-security:
+    council_id: testing-security
+    workers:
+      - agent_id: testing-blue
+        role: testing blue-team producer
+        model: local/private-general
+        prompt_variant: propose requirement-linked tests with measurable expected outcomes
+      - agent_id: testing-red
+        role: testing red-team challenger
+        model: local/private-reasoning
+        prompt_variant: identify gaps and edge cases in the proposed test set
+      - agent_id: security-blue
+        role: security blue-team reviewer
+        model: local/private-security
+        prompt_variant: review scanner evidence and the testing team's proposed coverage
+      - agent_id: security-red
+        role: security red-team challenger
+        model: local/private-security
+        prompt_variant: probe the testing team's test set for security gaps and cite supplied evidence

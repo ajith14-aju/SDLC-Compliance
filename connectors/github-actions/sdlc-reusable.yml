@@ -1,0 +1,80 @@
+name: SDLC Governance reusable check
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: Base commit SHA
+        required: true
+        type: string
+      head:
+        description: Head commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sdlc-check:
+    name: sdlc-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        with:
+          go-version: "1.23.x"
+      - name: Install deterministic scanner and CLI
+        shell: bash
+        env:
+          SDLC_BASE: ${{ inputs.base }}
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.24.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          git worktree add "$RUNNER_TEMP/trusted-base" "$SDLC_BASE"
+          python -m pip install "$RUNNER_TEMP/trusted-base/engine"
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run authoritative secret gate
+        shell: bash
+        env:
+          SDLC_BASE: ${{ inputs.base }}
+          SDLC_HEAD: ${{ inputs.head }}
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-temp
+          SDLC_POLICY_PATH: ${{ runner.temp }}/trusted-base/policies/rego/gate.rego
+        run: |
+          set +e
+          sdlc check --base "$SDLC_BASE" --head "$SDLC_HEAD" --json > "$RUNNER_TEMP/sdlc-report.json"
+          result=$?
+          set -e
+          python "$RUNNER_TEMP/trusted-base/connectors/github-actions/write_summary.py" "$RUNNER_TEMP/sdlc-report.json"
+          exit "$result"
+      - name: Verify Tier 0 ledger
+        if: always()
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-state
+        run: sdlc-ledger verify --ledger "$SDLC_STATE_DIR/ledger.jsonl" --public-key "$SDLC_STATE_DIR/local-dev-ed25519.pub"
+      - name: Preserve signed run evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sdlc-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sdlc-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-state/runs/
+            ${{ runner.temp }}/sdlc-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30

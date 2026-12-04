@@ -1,0 +1,13 @@
+{
+  "action": "completed",
+  "repository": {
+    "full_name": "acme/service",
+    "default_branch": "main"
+  },
+  "workflow_run": {
+    "id": 555,
+    "head_branch": "main",
+    "head_sha": "5555555555555555555555555555555555555555",
+    "conclusion": "failure"
+  }
+}

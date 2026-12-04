@@ -1,0 +1,18 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "gitleaks"}},
+      "results": [
+        {
+          "ruleId": "generic-api-key",
+          "level": "error",
+          "message": {"text": "Potential secret detected"},
+          "locations": [
+            {"physicalLocation": {"artifactLocation": {"uri": "src/example.py"}}}
+          ]
+        }
+      ]
+    }
+  ]
+}

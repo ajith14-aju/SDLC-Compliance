@@ -1,0 +1,18 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sdlc-model-b-mtls
+spec:
+  secretName: {{ .Values.mtls.secretName }}
+  duration: 24h
+  renewBefore: 8h
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    {{- range .Values.mtls.dnsNames }}
+    - {{ . | quote }}
+    {{- end }}
+  issuerRef:
+    name: {{ .Values.mtls.issuerName }}
+    kind: {{ .Values.mtls.issuerKind }}

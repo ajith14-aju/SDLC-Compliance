@@ -1,0 +1,341 @@
+name: Customer-side heavy scanners
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*-rc*"]
+  pull_request_target:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * *"
+  release:
+    types: [prereleased, published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonarqube:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request_target'
+    concurrency:
+      group: sonarqube-community-projects
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.sha }}
+          path: trusted-base
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+          path: workspace
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install trusted engine and OPA
+        run: |
+          python -m pip install "$GITHUB_WORKSPACE/trusted-base/engine"
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Derive branch-isolated SonarQube project key
+        id: sonar-project
+        env:
+          SONAR_BASE_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SCAN_BRANCH: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.number || '' }}
+        run: |
+          project_key="$(python -c 'import os; from app.scanners.sonarqube import branch_project_key; print(branch_project_key(os.environ["SONAR_BASE_PROJECT_KEY"], os.environ["SCAN_BRANCH"], os.environ.get("PR_NUMBER") or None))')"
+          printf 'sonar.projectKey=%s\nsonar.sources=.\n' "$project_key" > "$RUNNER_TEMP/sonar-project.properties"
+          echo "project_key=$project_key" >> "$GITHUB_OUTPUT"
+      - name: Download and run SonarScanner CLI 8.5.0.16571
+        working-directory: workspace
+        run: |
+          test -n "$SONAR_HOST_URL" || { echo "Set the SONAR_HOST_URL repository variable." >&2; exit 2; }
+          test -n "$SONAR_TOKEN" || { echo "Set the SONAR_TOKEN repository secret." >&2; exit 2; }
+          curl --fail --location --silent --show-error \
+            https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-8.5.0.16571-linux-x64.zip \
+            --output "$RUNNER_TEMP/sonar-scanner.zip"
+          unzip -q "$RUNNER_TEMP/sonar-scanner.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/sonar-scanner-8.5.0.16571-linux-x64/bin/sonar-scanner" \
+            -Dproject.settings="$RUNNER_TEMP/sonar-project.properties"
+      - name: Adapt SonarQube Web API issues and metrics to SARIF
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sonar-state
+        run: |
+          sdlc-sonarqube-sarif \
+            --project-key "${{ steps.sonar-project.outputs.project_key }}" \
+            --output "$RUNNER_TEMP/sonarqube.sarif"
+      - name: Run authoritative engine policy gate
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-sonar-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/trusted-base/policies/rego/gate.rego
+        shell: bash
+        run: |
+          set +e
+          sdlc gate \
+            --sarif "$RUNNER_TEMP/sonarqube.sarif" \
+            --catalog-root "$GITHUB_WORKSPACE/trusted-base/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/trusted-base/catalog/scanner-mappings.yaml" \
+            > "$RUNNER_TEMP/sonarqube-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/trusted-base/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/sonarqube-gate.json"
+          exit "$result"
+      - name: Preserve SonarQube SARIF and local evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sonarqube-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sonarqube.sarif
+            ${{ runner.temp }}/sdlc-sonar-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-sonar-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-sonar-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-sonar-state/runs/
+            ${{ runner.temp }}/sdlc-sonar-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  codeql:
+    if: vars.SDLC_ENABLE_CODEQL == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install trusted engine and OPA
+        run: |
+          python -m pip install "$GITHUB_WORKSPACE/engine"
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          languages: python, javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          output: ${{ runner.temp }}/codeql-sarif
+          upload: never
+      - name: Run authoritative engine policy gate on CodeQL SARIF
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-codeql-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/policies/rego/gate.rego
+        shell: bash
+        run: |
+          shopt -s nullglob
+          reports=("$RUNNER_TEMP"/codeql-sarif/*.sarif)
+          if [ "${#reports[@]}" -eq 0 ]; then
+            echo "CodeQL did not produce a SARIF report." >&2
+            exit 2
+          fi
+          args=()
+          for report in "${reports[@]}"; do
+            args+=(--sarif "$report")
+          done
+          set +e
+          sdlc gate "${args[@]}" \
+            --catalog-root "$GITHUB_WORKSPACE/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/catalog/scanner-mappings.yaml" \
+            > "$RUNNER_TEMP/codeql-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/codeql-gate.json"
+          exit "$result"
+      - name: Preserve CodeQL SARIF and local evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: codeql-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/codeql-sarif/
+            ${{ runner.temp }}/sdlc-codeql-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-codeql-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-codeql-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-codeql-state/runs/
+            ${{ runner.temp }}/sdlc-codeql-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  zap:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SDLC_DAST_TARGET: ${{ vars.SDLC_STAGING_TARGET }}
+      SDLC_DAST_ALLOWLIST: ${{ vars.SDLC_DAST_ALLOWLIST }}
+      SDLC_ZAP_AUTOMATION_PLAN: ${{ secrets.SDLC_ZAP_AUTOMATION_PLAN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install trusted DAST guard and engine
+        run: python -m pip install "$GITHUB_WORKSPACE/engine"
+      - name: Validate target and authenticated ZAP plan
+        run: |
+          test -n "$SDLC_DAST_TARGET" || { echo "Set SDLC_STAGING_TARGET." >&2; exit 2; }
+          test -n "$SDLC_DAST_ALLOWLIST" || { echo "Set SDLC_DAST_ALLOWLIST." >&2; exit 2; }
+          test -n "$SDLC_ZAP_AUTOMATION_PLAN" || { echo "Set SDLC_ZAP_AUTOMATION_PLAN." >&2; exit 2; }
+          umask 077
+          printf '%s' "$SDLC_ZAP_AUTOMATION_PLAN" > "$RUNNER_TEMP/zap-plan-input.yaml"
+          sdlc-dast-targets zap-plan \
+            --target "$SDLC_DAST_TARGET" \
+            --allowlist "$SDLC_DAST_ALLOWLIST" \
+            --input "$RUNNER_TEMP/zap-plan-input.yaml" \
+            --output "$RUNNER_TEMP/zap-plan.yaml"
+      - name: Install OPA
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run authenticated OWASP ZAP 2.17.0 scan
+        run: |
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:2.17.0 \
+            zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
+          test -s "$RUNNER_TEMP/zap.sarif"
+      - name: Run authoritative engine policy gate on ZAP SARIF
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-zap-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/policies/rego/gate.rego
+        shell: bash
+        run: |
+          set +e
+          sdlc gate --sarif "$RUNNER_TEMP/zap.sarif" \
+            --catalog-root "$GITHUB_WORKSPACE/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/catalog/scanner-mappings.yaml" \
+            > "$RUNNER_TEMP/zap-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/zap-gate.json"
+          exit "$result"
+      - name: Preserve ZAP SARIF and local evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zap-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/zap.sarif
+            ${{ runner.temp }}/sdlc-zap-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-zap-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-zap-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-zap-state/runs/
+            ${{ runner.temp }}/sdlc-zap-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  nuclei:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SDLC_DAST_TARGET: ${{ vars.SDLC_STAGING_TARGET }}
+      SDLC_DAST_ALLOWLIST: ${{ vars.SDLC_DAST_ALLOWLIST }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        with:
+          go-version: "1.26.2"
+      - name: Install trusted DAST guard, engine, and Nuclei 3.6.0
+        run: |
+          python -m pip install "$GITHUB_WORKSPACE/engine"
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.6.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Validate allow-listed staging target
+        run: |
+          test -n "$SDLC_DAST_TARGET" || { echo "Set SDLC_STAGING_TARGET." >&2; exit 2; }
+          test -n "$SDLC_DAST_ALLOWLIST" || { echo "Set SDLC_DAST_ALLOWLIST." >&2; exit 2; }
+          sdlc-dast-targets target \
+            --target "$SDLC_DAST_TARGET" \
+            --allowlist "$SDLC_DAST_ALLOWLIST"
+      - name: Install OPA
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run bounded Nuclei scan with native SARIF export
+        run: |
+          nuclei \
+            -target "$SDLC_DAST_TARGET" \
+            -sarif-export "$RUNNER_TEMP/nuclei.sarif" \
+            -severity critical,high,medium,low \
+            -rate-limit 20 \
+            -c 10 \
+            -timeout 8 \
+            -retries 1 \
+            -no-interactsh \
+            -disable-redirects \
+            -disable-update-check
+          test -s "$RUNNER_TEMP/nuclei.sarif"
+      - name: Run authoritative engine policy gate on Nuclei SARIF
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-nuclei-state
+          SDLC_POLICY_PATH: ${{ github.workspace }}/policies/rego/gate.rego
+        shell: bash
+        run: |
+          set +e
+          sdlc gate --sarif "$RUNNER_TEMP/nuclei.sarif" \
+            --catalog-root "$GITHUB_WORKSPACE/catalog" \
+            --mapping-file "$GITHUB_WORKSPACE/catalog/scanner-mappings.yaml" \
+            > "$RUNNER_TEMP/nuclei-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/nuclei-gate.json"
+          exit "$result"
+      - name: Preserve Nuclei SARIF and local evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nuclei-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/nuclei.sarif
+            ${{ runner.temp }}/sdlc-nuclei-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-nuclei-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-nuclei-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-nuclei-state/runs/
+            ${{ runner.temp }}/sdlc-nuclei-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30

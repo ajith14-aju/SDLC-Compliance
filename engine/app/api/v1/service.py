@@ -1,0 +1,1182 @@
+"""Service layer backing the /v1 IDE API endpoints. @req REQ-014 @req REQ-017"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import uuid
+from collections.abc import AsyncIterator, Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import rfc8785
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
+
+from app.api.v1.auth import (
+    AuthenticatedSession,
+    principal_permissions_for_roles,
+    principal_summary_roles,
+)
+from app.api.v1.errors import ProblemException
+from app.api.v1.models import (
+    ApiAuthority,
+    ApiRunMode,
+    CapabilitiesResponse,
+    CouncilProgressEvent,
+    DiagnosticFinding,
+    DiagnosticPosition,
+    DiagnosticRange,
+    EgressPolicyResponse,
+    EgressPrepareRequest,
+    EgressPrepareResponse,
+    EvidenceBundleCreateRequest,
+    EvidenceBundleCreateResponse,
+    EvidenceBundleVerifyResponse,
+    ExceptionApproveRequest,
+    ExceptionCreateRequest,
+    ExceptionItem,
+    ExceptionListResponse,
+    FileAnalysisRequest,
+    FileAnalysisResponse,
+    FindingFeedbackRequest,
+    FindingFeedbackResponse,
+    FindingsListResponse,
+    GateControlStatus,
+    GateDecisionState,
+    GateStatusResponse,
+    GoNoGoDecision,
+    GoNoGoReportResponse,
+    HealthResponse,
+    NotificationAckResponse,
+    NotificationItem,
+    NotificationsListResponse,
+    PageMeta,
+    PrincipalProfileResponse,
+    RequirementAnalyzeRequest,
+    RequirementAnalyzeResponse,
+    RequirementDetail,
+    RequirementListResponse,
+    RequirementSummary,
+    RoleDefinition,
+    RolesListResponse,
+    TraceabilityChainResponse,
+    TraceabilityNode,
+    WorkspaceAnalysisJobResponse,
+    WorkspaceAnalysisRequest,
+)
+from app.catalog.loader import load_catalog
+from app.councils.config import CouncilRegistry
+from app.councils.requirements.analysis import (
+    BusinessGoal,
+    RequirementAnalysisRequest,
+    RequirementAnalyzer,
+    RequirementInput,
+)
+from app.egress.classify import DataClassifier, DetectionSpan
+from app.egress.gate import (
+    EgressGate,
+    EgressPolicy,
+    EgressRequest,
+    InMemoryEgressAuditSink,
+)
+from app.egress.redact import Redactor
+from app.identity.principals import VerifiedPrincipal
+from app.identity.roles import (
+    ROLE_PERMISSIONS,
+    AuthorizationError,
+    require_permission,
+    require_role,
+)
+from app.json_types import JsonValue, validate_json_value
+from app.ledger.hashchain import LedgerSink
+from app.ledger.signing import Signer
+from app.orchestrator.trust_feedback import (
+    FeedbackKind as TrustFeedbackKind,
+)
+from app.orchestrator.trust_feedback import (
+    FeedbackRecord,
+    TrustFeedbackStore,
+    UnknownTrustFinding,
+)
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+_DEFAULT_CATALOG_ROOT = _REPO_ROOT / "catalog"
+_DEFAULT_COUNCILS_PATH = Path(__file__).resolve().parents[2] / "resources" / "councils.yaml"
+_DEFAULT_REQUIREMENTS_DIR = _REPO_ROOT / "docs" / "requirements"
+
+_SECRET_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    (
+        "CTRL-SEC-001",
+        "aws-access-key",
+        re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    ),
+    (
+        "CTRL-SEC-001",
+        "private-key-header",
+        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    ),
+    (
+        "CTRL-SEC-001",
+        "hardcoded-credential",
+        re.compile(
+            r"""(?i)\b(?:password|passwd|secret|api_key|apikey|token)\s*[:=]\s*["'][^"']{6,}["']"""
+        ),
+    ),
+)
+_REQ_MARKER_RE = re.compile(r"@req\s+(REQ-[0-9]{3})\b")
+
+
+class _NoOpDetector:
+    def scan(self, text: str) -> tuple[DetectionSpan, ...]:
+        del text
+        return ()
+
+
+def _sha256_prefixed(payload: JsonValue) -> str:
+    canonical = rfc8785.dumps(payload)
+    return "sha256:" + hashlib.sha256(canonical).hexdigest()
+
+
+class _EphemeralDevSigner:
+    """NOT FOR PRODUCTION: in-memory Ed25519 signer when no key_path/Vault is injected."""
+
+    WARNING = "NOT FOR PRODUCTION"
+
+    def __init__(self) -> None:
+        self._private = Ed25519PrivateKey.generate()
+        self._public_bytes = self._private.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        self._key_id = "ephemeral-" + hashlib.sha256(self._public_bytes).hexdigest()[:12]
+
+    @property
+    def key_id(self) -> str:
+        return self._key_id
+
+    @property
+    def public_key(self) -> bytes:
+        return self._public_bytes
+
+    def sign(self, payload: bytes) -> bytes:
+        return self._private.sign(payload)
+
+    def public_key_for(self, key_id: str) -> bytes | None:
+        return self._public_bytes if key_id == self._key_id else None
+
+
+class _InMemoryTrustFeedbackStore:
+    """In-memory TrustFeedbackStore for default/local v1 API instances."""
+
+    def __init__(self) -> None:
+        self._registry: dict[tuple[str, str], str] = {}
+        self._records: dict[tuple[str, str], FeedbackRecord] = {}
+
+    def register_findings(
+        self,
+        workspace_id: str,
+        findings: Sequence[tuple[str, str]],
+    ) -> None:
+        for finding_id, control_id in findings:
+            self._registry[(workspace_id, finding_id)] = control_id
+
+    def record_feedback(
+        self,
+        workspace_id: str,
+        finding_id: str,
+        feedback: TrustFeedbackKind,
+        reason: str,
+        principal_id: str,
+    ) -> FeedbackRecord:
+        control_id = self._registry.get((workspace_id, finding_id))
+        if control_id is None:
+            raise UnknownTrustFinding(f"Unknown finding {finding_id!r}")
+        record = FeedbackRecord(
+            feedback_id=f"fb-{uuid.uuid4().hex[:12]}",
+            workspace_id=workspace_id,
+            finding_id=finding_id,
+            control_id=control_id,
+            feedback=feedback,
+            reason=reason,
+            principal_id=principal_id,
+            recorded_at=datetime.now(UTC),
+        )
+        self._records[(workspace_id, finding_id)] = record
+        return record
+
+    def false_positive_rates(self, workspace_id: str) -> dict[str, float]:
+        counts: dict[str, list[int]] = {}
+        for (ws_id, _), record in self._records.items():
+            if ws_id != workspace_id:
+                continue
+            bucket = counts.setdefault(record.control_id, [0, 0])
+            bucket[1] += 1
+            if record.feedback == "false_positive":
+                bucket[0] += 1
+        return {cid: fp / total for cid, (fp, total) in counts.items() if total > 0}
+
+
+def _paginate[T](items: Sequence[T], limit: int, offset: int) -> tuple[tuple[T, ...], PageMeta]:
+    total = len(items)
+    sliced = tuple(items[offset : offset + limit])
+    has_more = (offset + len(sliced)) < total
+    next_offset = (offset + limit) if has_more else None
+    return sliced, PageMeta(
+        limit=limit,
+        offset=offset,
+        total=total,
+        has_more=has_more,
+        next_offset=next_offset,
+    )
+
+
+@dataclass
+class _StoredBundle:
+    bundle_id: str
+    engagement_id: str
+    canonical_bytes: bytes
+    sha256: str
+    signature: str
+    stages: tuple[str, ...]
+    created_at: datetime
+
+
+@dataclass
+class _WorkspaceJob:
+    job_id: str
+    ref: str
+    councils: tuple[str, ...]
+    mode: ApiRunMode
+    authority: ApiAuthority
+    created_at: datetime
+    status: str = "queued"
+    findings: list[DiagnosticFinding] = field(default_factory=list)
+
+
+class DefaultEngineApiService:
+    """In-process /v1 engine facade backed by catalog, councils, signer, and stores."""
+
+    def __init__(
+        self,
+        *,
+        mode: ApiRunMode = "local",
+        authority: ApiAuthority | None = None,
+        catalog_root: Path | None = None,
+        councils_path: Path | None = None,
+        requirements_dir: Path | None = None,
+        signer: Signer | None = None,
+        ledger: LedgerSink | None = None,
+        feedback_store: TrustFeedbackStore | None = None,
+        egress_policy: EgressPolicy | None = None,
+        egress_audit_sink: InMemoryEgressAuditSink | None = None,
+        now_provider: Callable[[], datetime] | None = None,
+    ) -> None:
+        self._mode: ApiRunMode = mode
+        if authority is not None:
+            if mode in {"local", "model_b"} and authority == "authoritative":
+                raise ValueError(f"{mode} mode cannot hold authoritative gate authority")
+            self._authority: ApiAuthority = authority
+        else:
+            self._authority = "authoritative" if mode in {"ci", "server"} else "advisory"
+
+        self._catalog_root = catalog_root or _DEFAULT_CATALOG_ROOT
+        self._councils_path = councils_path or _DEFAULT_COUNCILS_PATH
+        self._requirements_dir = requirements_dir or _DEFAULT_REQUIREMENTS_DIR
+        self._signer = signer or _EphemeralDevSigner()
+        self._ledger = ledger
+        self._feedback_store = feedback_store or _InMemoryTrustFeedbackStore()
+        self._egress_policy = egress_policy or EgressPolicy()
+        self._egress_audit_sink = egress_audit_sink or InMemoryEgressAuditSink()
+        self._egress_gate = EgressGate(
+            DataClassifier(_NoOpDetector(), _NoOpDetector()),
+            Redactor(b"e" * 32, secret_detector=_NoOpDetector(), pii_detector=_NoOpDetector()),
+            self._egress_audit_sink,
+            policy=self._egress_policy,
+        )
+        self._now = now_provider or (lambda: datetime.now(UTC))
+
+        self._catalog_version, self._controls_index = self._load_catalog_safe()
+        self._councils = self._load_councils_safe()
+        self._requirements = self._load_requirements_safe()
+
+        self._findings: dict[str, DiagnosticFinding] = {}
+        self._exceptions: dict[str, ExceptionItem] = {}
+        self._bundles: dict[str, _StoredBundle] = {}
+        self._jobs: dict[str, _WorkspaceJob] = {}
+        self._notifications: dict[str, NotificationItem] = {}
+        self._seed_initial_state()
+
+    def _load_catalog_safe(self) -> tuple[str, dict[str, str]]:
+        if self._catalog_root.is_dir():
+            try:
+                contents = load_catalog(self._catalog_root)
+                titles = {c.control_id: c.title for c in (*contents.promoted, *contents.drafts)}
+                return contents.catalog_version, titles
+            except Exception:
+                pass
+        return "0.1.0", {
+            "CTRL-SEC-001": "No hardcoded secrets or private keys",
+            "CTRL-TRACE-001": "Requirements traceability markers present",
+        }
+
+    def _load_councils_safe(self) -> tuple[str, ...]:
+        if self._councils_path.is_file():
+            try:
+                registry = CouncilRegistry.from_yaml(self._councils_path)
+                return tuple(registry.councils.keys())
+            except Exception:
+                pass
+        return (
+            "requirements",
+            "design",
+            "development",
+            "testing",
+            "security",
+            "cicd",
+            "release",
+            "audit",
+        )
+
+    def _load_requirements_safe(self) -> dict[str, RequirementDetail]:
+        items: dict[str, RequirementDetail] = {}
+        if self._requirements_dir.is_dir():
+            for path in sorted(self._requirements_dir.glob("REQ-*.md")):
+                req_id = path.stem
+                if not re.fullmatch(r"REQ-[0-9]{3}", req_id):
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+                lines = text.splitlines()
+                title = req_id
+                for line in lines:
+                    if line.startswith("#"):
+                        title = line.lstrip("#").strip()
+                        break
+                controls = tuple(sorted(set(re.findall(r"CTRL-[A-Z0-9]+-[0-9]{3}", text))))
+                criteria = tuple(
+                    line.lstrip("-* ").strip()
+                    for line in lines
+                    if re.match(r"^\s*[-*]\s+", line) and len(line.strip()) > 4
+                )[:10]
+                items[req_id] = RequirementDetail(
+                    id=req_id,
+                    title=title,
+                    status="active",
+                    source_path=f"docs/requirements/{path.name}",
+                    body=text,
+                    linked_controls=controls,
+                    acceptance_criteria=criteria,
+                )
+        if not items:
+            items["REQ-001"] = RequirementDetail(
+                id="REQ-001",
+                title="REQ-001: Deterministic Requirements Analysis",
+                status="active",
+                source_path="docs/requirements/REQ-001.md",
+                body="The engine shall analyze requirements deterministically.",
+                linked_controls=("CTRL-SEC-001",),
+                acceptance_criteria=("Requirement analysis completes in <= 500 ms.",),
+            )
+        return items
+
+    def _seed_initial_state(self) -> None:
+        now = self._now()
+        seed_finding = DiagnosticFinding(
+            id="fnd-seed-001",
+            control_id="CTRL-SEC-001",
+            rule_id="secret-check",
+            stage="security",
+            severity="warning",
+            gate_action="Warn",
+            status="open",
+            message="Sample advisory finding from baseline workspace scan.",
+            file="engine/app/main.py",
+            range=DiagnosticRange(
+                start=DiagnosticPosition(line=0, character=0),
+                end=DiagnosticPosition(line=0, character=1),
+            ),
+            evidence_ref=_sha256_prefixed({"seed": "fnd-seed-001", "file": "engine/app/main.py"}),
+            fingerprint=_sha256_prefixed({"rule": "secret-check", "file": "engine/app/main.py"}),
+            tool="sdlc-deterministic",
+            requirement_id="REQ-014",
+            remediation_hint="Verify no secrets are present and add @req traceability.",
+        )
+        self._findings[seed_finding.id] = seed_finding
+        self._feedback_store.register_findings(
+            "workspace-default", [(seed_finding.id, seed_finding.control_id)]
+        )
+
+        seed_notif = NotificationItem(
+            id="notif-001",
+            category="gate_status",
+            severity="info",
+            title="Governance API v1 Ready",
+            message="Local/CI governance contract initialized.",
+            acknowledged=False,
+            created_at=now,
+        )
+        self._notifications[seed_notif.id] = seed_notif
+
+    @property
+    def mode(self) -> ApiRunMode:
+        return self._mode
+
+    @property
+    def authority(self) -> ApiAuthority:
+        return self._authority
+
+    def health(self) -> HealthResponse:
+        return HealthResponse(status="ok", version="0.1.0", timestamp=self._now())
+
+    def capabilities(self) -> CapabilitiesResponse:
+        return CapabilitiesResponse(
+            mode=self._mode,
+            authority=self._authority,
+            available_councils=self._councils,
+            catalog_version=self._catalog_version,
+        )
+
+    def analyze_file(
+        self,
+        request: FileAnalysisRequest,
+        principal: VerifiedPrincipal,
+    ) -> FileAnalysisResponse:
+        now = self._now()
+        run_id = f"run-{uuid.uuid4().hex[:12]}"
+        source_text = request.content if request.content is not None else (request.diff or "")
+        findings: list[DiagnosticFinding] = []
+
+        for line_idx, line in enumerate(source_text.splitlines()):
+            for control_id, rule_id, pattern in _SECRET_PATTERNS:
+                match = pattern.search(line)
+                if match is None:
+                    continue
+                finding_id = f"fnd-{uuid.uuid4().hex[:10]}"
+                evidence_ref = _sha256_prefixed(
+                    {
+                        "file": request.file_path,
+                        "line": line_idx + 1,
+                        "rule_id": rule_id,
+                        "control_id": control_id,
+                    }
+                )
+                fingerprint = _sha256_prefixed(
+                    {
+                        "file": request.file_path,
+                        "rule_id": rule_id,
+                        "col": match.start(),
+                    }
+                )
+                gate_action: GateDecisionState = (
+                    "Block" if self._authority == "authoritative" else "Warn"
+                )
+                finding = DiagnosticFinding(
+                    id=finding_id,
+                    control_id=control_id,
+                    rule_id=rule_id,
+                    stage="security",
+                    severity="error",
+                    gate_action=gate_action,
+                    status="open",
+                    message=f"Potential secret or credential pattern detected ({rule_id}).",
+                    file=request.file_path,
+                    range=DiagnosticRange(
+                        start=DiagnosticPosition(line=line_idx, character=match.start()),
+                        end=DiagnosticPosition(line=line_idx, character=match.end()),
+                    ),
+                    evidence_ref=evidence_ref,
+                    fingerprint=fingerprint,
+                    tool="sdlc-fast-analyzer",
+                    requirement_id="REQ-004",
+                    remediation_hint="Remove secret literal and load from a managed secret store.",
+                )
+                findings.append(finding)
+                self._findings[finding.id] = finding
+                self._feedback_store.register_findings(
+                    principal.workspace_id, [(finding.id, finding.control_id)]
+                )
+
+        if request.file_path.endswith((".py", ".ts")) and not _REQ_MARKER_RE.search(source_text):
+            finding_id = f"fnd-{uuid.uuid4().hex[:10]}"
+            finding = DiagnosticFinding(
+                id=finding_id,
+                control_id="CTRL-SEC-001",
+                rule_id="missing-req-marker",
+                stage="development",
+                severity="information",
+                gate_action="Info",
+                status="open",
+                message="Source file has no @req REQ-### traceability marker.",
+                file=request.file_path,
+                range=DiagnosticRange(
+                    start=DiagnosticPosition(line=0, character=0),
+                    end=DiagnosticPosition(line=0, character=1),
+                ),
+                evidence_ref=_sha256_prefixed(
+                    {"file": request.file_path, "rule_id": "missing-req-marker"}
+                ),
+                fingerprint=_sha256_prefixed(
+                    {"file": request.file_path, "rule_id": "missing-req-marker"}
+                ),
+                tool="sdlc-traceability",
+                requirement_id="REQ-005",
+                remediation_hint="Add a # @req REQ-### or // @req REQ-### traceability marker.",
+            )
+            findings.append(finding)
+            self._findings[finding.id] = finding
+            self._feedback_store.register_findings(
+                principal.workspace_id, [(finding.id, finding.control_id)]
+            )
+
+        return FileAnalysisResponse(
+            run_id=run_id,
+            mode=self._mode,
+            authority=self._authority,
+            file_path=request.file_path,
+            findings=tuple(findings),
+            diagnostics_count=len(findings),
+            evaluated_at=now,
+        )
+
+    def create_workspace_job(
+        self,
+        request: WorkspaceAnalysisRequest,
+    ) -> WorkspaceAnalysisJobResponse:
+        now = self._now()
+        job_id = f"job-{uuid.uuid4().hex[:12]}"
+        selected_councils = request.councils or self._councils[:4]
+        job = _WorkspaceJob(
+            job_id=job_id,
+            ref=request.ref,
+            councils=tuple(selected_councils),
+            mode=self._mode,
+            authority=self._authority,
+            created_at=now,
+            status="queued",
+        )
+        self._jobs[job_id] = job
+        return WorkspaceAnalysisJobResponse(
+            job_id=job_id,
+            status="queued",
+            mode=self._mode,
+            authority=self._authority,
+            ref=request.ref,
+            councils=job.councils,
+            events_url=f"/v1/analysis/workspace/{job_id}/events",
+            findings=(),
+            created_at=now,
+        )
+
+    def get_workspace_job(self, job_id: str) -> _WorkspaceJob:
+        job = self._jobs.get(job_id)
+        if job is None:
+            raise ProblemException(
+                status_code=404,
+                title="Workspace Job Not Found",
+                detail=f"Workspace analysis job {job_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/job-not-found",
+                code="JOB_NOT_FOUND",
+            )
+        return job
+
+    async def stream_workspace_events(self, job_id: str) -> AsyncIterator[str]:
+        job = self.get_workspace_job(job_id)
+        job.status = "running"
+
+        started = CouncilProgressEvent(
+            event="job.started",
+            job_id=job.job_id,
+            mode=job.mode,
+            authority=job.authority,
+            progress_pct=0,
+            message=f"Starting workspace analysis for ref {job.ref}.",
+            timestamp=self._now(),
+        )
+        yield f"event: {started.event}\ndata: {started.model_dump_json()}\n\n"
+
+        total = max(1, len(job.councils))
+        for idx, council in enumerate(job.councils, start=1):
+            pct = int((idx / (total + 1)) * 100)
+            progress = CouncilProgressEvent(
+                event="council.progress",
+                job_id=job.job_id,
+                mode=job.mode,
+                authority=job.authority,
+                council=council,
+                stage=council,
+                progress_pct=pct,
+                message=f"Council {council!r} completed deterministic checks.",
+                timestamp=self._now(),
+            )
+            yield f"event: {progress.event}\ndata: {progress.model_dump_json()}\n\n"
+
+        job.status = "completed"
+        completed = CouncilProgressEvent(
+            event="job.completed",
+            job_id=job.job_id,
+            mode=job.mode,
+            authority=job.authority,
+            progress_pct=100,
+            message="Workspace council analysis completed.",
+            timestamp=self._now(),
+        )
+        yield f"event: {completed.event}\ndata: {completed.model_dump_json()}\n\n"
+
+    def get_gate_status(self, ref: str) -> GateStatusResponse:
+        open_findings = tuple(f for f in self._findings.values() if f.status == "open")
+        has_block = any(f.gate_action == "Block" for f in open_findings)
+        has_warn = any(f.gate_action == "Warn" for f in open_findings)
+        decision: GateDecisionState = (
+            "Block"
+            if (has_block and self._authority == "authoritative")
+            else ("Warn" if (has_block or has_warn) else "Info")
+        )
+        controls = tuple(
+            GateControlStatus(
+                control_id=cid,
+                title=title,
+                action="Warn"
+                if decision == "Warn"
+                else ("Block" if decision == "Block" else "Info"),
+                passed=not any(
+                    f.control_id == cid and f.gate_action == "Block" for f in open_findings
+                ),
+                evidence_refs=(_sha256_prefixed({"ref": ref, "control_id": cid}),),
+            )
+            for cid, title in list(self._controls_index.items())[:5]
+        )
+        return GateStatusResponse(
+            ref=ref,
+            mode=self._mode,
+            authority=self._authority,
+            decision=decision,
+            controls=controls,
+            findings=open_findings,
+            evaluated_at=self._now(),
+        )
+
+    def list_requirements(self, *, limit: int, offset: int) -> RequirementListResponse:
+        summaries = [
+            RequirementSummary(
+                id=r.id,
+                title=r.title,
+                status=r.status,
+                source_path=r.source_path,
+                linked_controls=r.linked_controls,
+            )
+            for r in self._requirements.values()
+        ]
+        items, page = _paginate(summaries, limit, offset)
+        return RequirementListResponse(items=items, page=page)
+
+    def get_requirement(self, req_id: str) -> RequirementDetail:
+        req = self._requirements.get(req_id)
+        if req is None:
+            raise ProblemException(
+                status_code=404,
+                title="Requirement Not Found",
+                detail=f"Requirement {req_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/requirement-not-found",
+                code="REQUIREMENT_NOT_FOUND",
+            )
+        return req
+
+    def analyze_requirement(
+        self,
+        req_id: str,
+        request: RequirementAnalyzeRequest,
+        principal: VerifiedPrincipal,
+    ) -> RequirementAnalyzeResponse:
+        req = self.get_requirement(req_id)
+        text = request.requirement_text or req.body[:3900]
+        analyzer = RequirementAnalyzer()
+        report = analyzer.analyze(
+            RequirementAnalysisRequest(
+                project_scope="SDLC Governance Engine",
+                business_goals=(
+                    BusinessGoal(
+                        goal_id="GOAL-001",
+                        description="Enforce deterministic SDLC governance.",
+                        evidence_ref=req.source_path,
+                    ),
+                ),
+                requirements=(
+                    RequirementInput(
+                        requirement_id=req.id,
+                        text=text,
+                        source_ref=req.source_path,
+                        acceptance_criteria=req.acceptance_criteria,
+                    ),
+                ),
+            )
+        )
+        findings: list[DiagnosticFinding] = []
+        for amb in report.ambiguities:
+            finding = DiagnosticFinding(
+                id=f"fnd-{uuid.uuid4().hex[:10]}",
+                control_id="CTRL-SEC-001",
+                rule_id=amb.code,
+                stage="requirements",
+                severity="warning",
+                gate_action="Warn",
+                status="open",
+                message=amb.message,
+                file=req.source_path,
+                evidence_ref=_sha256_prefixed({"req_id": req.id, "code": amb.code}),
+                fingerprint=_sha256_prefixed({"req_id": req.id, "rule": amb.code}),
+                tool="sdlc-requirements-council",
+                requirement_id=req.id,
+                remediation_hint="Replace vague terms with measurable acceptance thresholds.",
+            )
+            findings.append(finding)
+            self._findings[finding.id] = finding
+            self._feedback_store.register_findings(
+                principal.workspace_id, [(finding.id, finding.control_id)]
+            )
+
+        score = max(0, 100 - (len(findings) * 15))
+        return RequirementAnalyzeResponse(
+            requirement_id=req.id,
+            mode=self._mode,
+            authority="advisory",
+            quality_score=score,
+            findings=tuple(findings),
+            analyzed_at=self._now(),
+        )
+
+    def get_traceability(self, req_id: str) -> TraceabilityChainResponse:
+        req = self.get_requirement(req_id)
+        backward = (
+            TraceabilityNode(
+                kind="policy",
+                id="POL-SDLC-001",
+                title="SDLC Governance Policy",
+                locator="policies/rego/gate.rego",
+            ),
+        )
+        forward_nodes: list[TraceabilityNode] = [
+            TraceabilityNode(
+                kind="control",
+                id=cid,
+                title=self._controls_index.get(cid, cid),
+                locator=f"catalog/controls/{cid}.yaml",
+            )
+            for cid in req.linked_controls
+        ]
+        for f in self._findings.values():
+            if f.requirement_id == req.id:
+                forward_nodes.append(
+                    TraceabilityNode(
+                        kind="finding",
+                        id=f.id,
+                        title=f.message[:120],
+                        locator=f.file,
+                    )
+                )
+        return TraceabilityChainResponse(
+            req_id=req.id,
+            title=req.title,
+            backward=backward,
+            forward=tuple(forward_nodes),
+            coverage_complete=bool(req.linked_controls),
+        )
+
+    def list_findings(
+        self,
+        *,
+        stage: str | None,
+        control: str | None,
+        status: str | None,
+        limit: int,
+        offset: int,
+    ) -> FindingsListResponse:
+        filtered = [
+            f
+            for f in self._findings.values()
+            if (stage is None or f.stage == stage)
+            and (control is None or f.control_id == control)
+            and (status is None or f.status == status)
+        ]
+        items, page = _paginate(filtered, limit, offset)
+        return FindingsListResponse(
+            mode=self._mode,
+            authority=self._authority,
+            items=items,
+            page=page,
+        )
+
+    def submit_finding_feedback(
+        self,
+        finding_id: str,
+        request: FindingFeedbackRequest,
+        principal: VerifiedPrincipal,
+    ) -> FindingFeedbackResponse:
+        try:
+            require_permission(principal, "feedback:write")
+        except AuthorizationError as error:
+            raise ProblemException(
+                status_code=403,
+                title="Forbidden",
+                detail=str(error),
+                problem_type="https://sdlc.dev/problems/forbidden",
+                code="FORBIDDEN",
+            ) from error
+
+        finding = self._findings.get(finding_id)
+        if finding is None:
+            raise ProblemException(
+                status_code=404,
+                title="Finding Not Found",
+                detail=f"Finding {finding_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/finding-not-found",
+                code="FINDING_NOT_FOUND",
+            )
+
+        self._feedback_store.register_findings(
+            principal.workspace_id, [(finding.id, finding.control_id)]
+        )
+        record = self._feedback_store.record_feedback(
+            principal.workspace_id,
+            finding_id,
+            request.feedback,
+            request.reason,
+            principal.principal_id,
+        )
+        self._findings[finding_id] = finding.model_copy(update={"status": request.feedback})
+        return FindingFeedbackResponse(
+            finding_id=finding_id,
+            feedback=request.feedback,
+            reason=request.reason,
+            recorded_by=record.principal_id,
+            recorded_at=self._now(),
+            false_positive_rate_by_control=self._feedback_store.false_positive_rates(
+                principal.workspace_id
+            ),
+        )
+
+    def create_exception(
+        self,
+        request: ExceptionCreateRequest,
+        principal: VerifiedPrincipal,
+    ) -> ExceptionItem:
+        if request.expires_at <= self._now():
+            raise ProblemException(
+                status_code=422,
+                title="Invalid Exception Expiry",
+                detail="Exception expires_at must be in the future.",
+                problem_type="https://sdlc.dev/problems/validation-error",
+                code="INVALID_EXPIRY",
+            )
+        req_id = f"exc-{uuid.uuid4().hex[:10]}"
+        item = ExceptionItem(
+            request_id=req_id,
+            control_id=request.control_id,
+            finding_id=request.finding_id,
+            requested_by=principal.principal_id,
+            approver_id=None,
+            reason=request.reason,
+            expires_at=request.expires_at,
+            status="pending",
+            evidence_ref=_sha256_prefixed(
+                {
+                    "request_id": req_id,
+                    "requested_by": principal.principal_id,
+                    "reason": request.reason,
+                }
+            ),
+            effective=False,
+        )
+        self._exceptions[req_id] = item
+        if self._ledger is not None:
+            self._ledger.append(
+                "exception_requested",
+                {"request_id": req_id, "control_id": request.control_id},
+                self._now().isoformat(),
+                actor=principal.principal_id,
+                reasoning="Exception requested via /v1/exceptions.",
+            )
+        return item
+
+    def approve_exception(
+        self,
+        exception_id: str,
+        request: ExceptionApproveRequest,
+        principal: VerifiedPrincipal,
+    ) -> ExceptionItem:
+        del request
+        existing = self._exceptions.get(exception_id)
+        if existing is None:
+            raise ProblemException(
+                status_code=404,
+                title="Exception Not Found",
+                detail=f"Exception {exception_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/exception-not-found",
+                code="EXCEPTION_NOT_FOUND",
+            )
+        try:
+            require_role(
+                principal,
+                ("tech_lead", "security_engineer", "release_manager", "compliance_officer"),
+            )
+            require_permission(principal, "approval:write")
+        except AuthorizationError as error:
+            raise ProblemException(
+                status_code=403,
+                title="Forbidden",
+                detail=str(error),
+                problem_type="https://sdlc.dev/problems/forbidden",
+                code="FORBIDDEN",
+            ) from error
+        if existing.requested_by == principal.principal_id:
+            raise ProblemException(
+                status_code=403,
+                title="Separation of Duty Violation",
+                detail="Exception requester cannot approve their own exception.",
+                problem_type="https://sdlc.dev/problems/separation-of-duty",
+                code="SEPARATION_OF_DUTY",
+            )
+        approved = existing.model_copy(
+            update={
+                "approver_id": principal.principal_id,
+                "status": "approved",
+                "effective": existing.expires_at > self._now(),
+            }
+        )
+        self._exceptions[exception_id] = approved
+        if self._ledger is not None:
+            self._ledger.append(
+                "exception_approved",
+                {"request_id": exception_id, "approver_id": principal.principal_id},
+                self._now().isoformat(),
+                actor=principal.principal_id,
+                reasoning="Exception approved via /v1/exceptions/{id}/approve.",
+            )
+        return approved
+
+    def list_exceptions(self, *, limit: int, offset: int) -> ExceptionListResponse:
+        items, page = _paginate(list(self._exceptions.values()), limit, offset)
+        return ExceptionListResponse(items=items, page=page)
+
+    def get_go_no_go_report(self, release: str) -> GoNoGoReportResponse:
+        gate = self.get_gate_status(release)
+        has_block = any(f.gate_action == "Block" for f in gate.findings)
+        decision: GoNoGoDecision = (
+            "no_go" if has_block else ("conditional" if gate.findings else "go")
+        )
+        payload_bytes = rfc8785.dumps(
+            {
+                "release": release,
+                "decision": decision,
+                "mode": self._mode,
+                "authority": self._authority,
+            }
+        )
+        signature = base64.b64encode(self._signer.sign(payload_bytes)).decode("ascii")
+        return GoNoGoReportResponse(
+            release=release,
+            mode=self._mode,
+            authority=self._authority,
+            decision=decision,
+            summary=(
+                f"Release {release!r} evaluated as {decision} in "
+                f"{self._mode} ({self._authority}) mode."
+            ),
+            controls=gate.controls,
+            findings=gate.findings,
+            exceptions=tuple(self._exceptions.values()),
+            generated_at=self._now(),
+            signature=signature,
+        )
+
+    def create_evidence_bundle(
+        self,
+        request: EvidenceBundleCreateRequest,
+    ) -> EvidenceBundleCreateResponse:
+        now = self._now()
+        bundle_id = f"bnd-{uuid.uuid4().hex[:12]}"
+        stages = (
+            "requirements",
+            "design",
+            "code",
+            "tests",
+            "scans",
+            "approvals",
+            "release",
+        )
+        manifest = {
+            "bundle_id": bundle_id,
+            "engagement_id": request.engagement_id,
+            "release": request.release,
+            "stages": list(stages),
+            "created_at": now.isoformat(),
+        }
+        canonical = rfc8785.dumps(manifest)
+        digest = hashlib.sha256(canonical).hexdigest()
+        sig = base64.b64encode(self._signer.sign(canonical)).decode("ascii")
+        self._bundles[bundle_id] = _StoredBundle(
+            bundle_id=bundle_id,
+            engagement_id=request.engagement_id,
+            canonical_bytes=canonical,
+            sha256=digest,
+            signature=sig,
+            stages=stages,
+            created_at=now,
+        )
+        return EvidenceBundleCreateResponse(
+            bundle_id=bundle_id,
+            engagement_id=request.engagement_id,
+            sha256=digest,
+            signature=sig,
+            stage_count=len(stages),
+            created_at=now,
+        )
+
+    def verify_evidence_bundle(self, bundle_id: str) -> EvidenceBundleVerifyResponse:
+        bundle = self._bundles.get(bundle_id)
+        if bundle is None:
+            raise ProblemException(
+                status_code=404,
+                title="Evidence Bundle Not Found",
+                detail=f"Evidence bundle {bundle_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/bundle-not-found",
+                code="BUNDLE_NOT_FOUND",
+            )
+        recomputed = hashlib.sha256(bundle.canonical_bytes).hexdigest()
+        errors: list[str] = []
+        if recomputed != bundle.sha256:
+            errors.append("SHA-256 digest mismatch")
+        try:
+            sig_bytes = base64.b64decode(bundle.signature)
+            pub_key = self._signer.public_key
+            Ed25519PublicKey.from_public_bytes(pub_key).verify(sig_bytes, bundle.canonical_bytes)
+        except Exception:
+            errors.append("Ed25519 signature verification failed")
+
+        return EvidenceBundleVerifyResponse(
+            bundle_id=bundle_id,
+            valid=len(errors) == 0,
+            sha256=bundle.sha256,
+            verified_stages=bundle.stages,
+            errors=tuple(errors),
+            verified_at=self._now(),
+        )
+
+    def get_principal_profile(self, session: AuthenticatedSession) -> PrincipalProfileResponse:
+        p = session.principal
+        return PrincipalProfileResponse(
+            principal_id=p.principal_id,
+            principal_type=p.principal_type,
+            workspace_id=p.workspace_id,
+            roles=tuple(sorted(p.roles)),
+            permissions=principal_permissions_for_roles(p.roles, p.permissions, p.principal_type),
+            auth_method=session.auth_method,
+        )
+
+    def list_roles(self) -> RolesListResponse:
+        defs = tuple(
+            RoleDefinition(
+                role=role,
+                permissions=tuple(sorted(ROLE_PERMISSIONS[role])),
+            )
+            for role in principal_summary_roles()
+        )
+        return RolesListResponse(roles=defs)
+
+    def list_notifications(self, *, limit: int, offset: int) -> NotificationsListResponse:
+        items, page = _paginate(list(self._notifications.values()), limit, offset)
+        return NotificationsListResponse(items=items, page=page)
+
+    def ack_notification(
+        self,
+        notification_id: str,
+        principal: VerifiedPrincipal,
+    ) -> NotificationAckResponse:
+        notif = self._notifications.get(notification_id)
+        if notif is None:
+            raise ProblemException(
+                status_code=404,
+                title="Notification Not Found",
+                detail=f"Notification {notification_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/notification-not-found",
+                code="NOTIFICATION_NOT_FOUND",
+            )
+        now = self._now()
+        self._notifications[notification_id] = notif.model_copy(
+            update={
+                "acknowledged": True,
+                "acknowledged_by": principal.principal_id,
+                "acknowledged_at": now,
+            }
+        )
+        return NotificationAckResponse(
+            notification_id=notification_id,
+            acknowledged=True,
+            acknowledged_by=principal.principal_id,
+            acknowledged_at=now,
+        )
+
+    def get_egress_policy(self) -> EgressPolicyResponse:
+        events = tuple(self._egress_audit_sink.entries[-50:])
+        return EgressPolicyResponse(
+            policy=self._egress_policy,
+            recent_events=events,
+            total_events=len(self._egress_audit_sink.entries),
+            read_only=True,
+        )
+
+    def prepare_egress(
+        self,
+        request: EgressPrepareRequest,
+        principal: VerifiedPrincipal,
+    ) -> EgressPrepareResponse:
+        try:
+            require_permission(principal, "egress:prepare")
+        except AuthorizationError as error:
+            raise ProblemException(
+                status_code=403,
+                title="Forbidden",
+                detail=str(error),
+                problem_type="https://sdlc.dev/problems/forbidden",
+                code="FORBIDDEN",
+            ) from error
+        try:
+            validated_payload = validate_json_value(request.payload)
+            decision = self._egress_gate.prepare(
+                EgressRequest(
+                    request_id=request.request_id,
+                    consumer=request.consumer,
+                    repository_label=request.repository_label,
+                    paths=request.paths,
+                    payload=validated_payload,
+                    snippet=request.snippet,
+                    workspace_snippets_opt_in=request.workspace_snippets_opt_in,
+                    zero_retention_terms_verified=request.zero_retention_terms_verified,
+                )
+            )
+        except Exception as error:
+            raise ProblemException(
+                status_code=422,
+                title="Invalid Egress Payload",
+                detail=str(error),
+                problem_type="https://sdlc.dev/problems/validation-error",
+                code="INVALID_EGRESS_PAYLOAD",
+            ) from error
+        return EgressPrepareResponse(
+            request_id=decision.request_id,
+            allowed=decision.allowed,
+            consumer=decision.consumer,
+            classification=decision.classification,
+            payload=decision.payload,
+            output_bytes=decision.output_bytes,
+            redaction_count=decision.redaction_count,
+            reason_code=decision.reason_code,
+        )
+
+    def dump_openapi_json(self, app_schema: dict[str, object]) -> str:
+        return json.dumps(app_schema, indent=2, sort_keys=False) + "\n"

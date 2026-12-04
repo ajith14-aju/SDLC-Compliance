@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Nuclei",
+          "rules": [
+            {
+              "id": "example-alert",
+              "shortDescription": {"text": "Example staging security alert"},
+              "properties": {"security-severity": "8.0"}
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "example-alert",
+          "level": "warning",
+          "message": {"text": "Nuclei alert on staging endpoint"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "https://staging.example.test/login?token=query-secret-not-to-egress"}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

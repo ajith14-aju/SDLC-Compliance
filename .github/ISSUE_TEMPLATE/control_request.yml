@@ -1,0 +1,40 @@
+name: Control Request
+description: Propose a new governance control or modify an existing catalog rule
+title: "[Control]: "
+labels: ["catalog", "compliance-review"]
+body:
+  - type: input
+    id: control_id
+    attributes:
+      label: Proposed Control ID
+      placeholder: "CTRL-CUSTOM-033"
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework / Namespace
+      options:
+        - company-custom
+        - owasp-asvs
+        - nist-ssdf
+        - soc2
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Default Enforcement Level
+      options:
+        - block
+        - warn
+        - info
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Control Objective & Evidence Requirements
+      description: Describe what must be verified and how deterministic scanners or councils detect it.
+    validations:
+      required: true

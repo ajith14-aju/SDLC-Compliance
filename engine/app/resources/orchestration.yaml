@@ -1,0 +1,64 @@
+# Deterministic routing and run limits. Keep route order from most-specific to fallback.
+rules:
+  - name: audit-request
+    event_types: [pull_request, manual_request]
+    audit: true
+    tier: full
+    stages: [requirements, design, development, testing, security, cicd, release, audit]
+  - name: release-candidate
+    event_types: [pull_request, tag, pipeline_run, manual_request]
+    release_candidate: true
+    tier: full
+    stages: [requirements, design, development, testing, security, cicd, release]
+  - name: pull-request-to-main
+    event_types: [pull_request]
+    target_branches: [main, master]
+    tier: full
+    stages: [requirements, design, development, testing, security, cicd, release]
+  - name: per-commit-fast
+    event_types: [commit]
+    tier: fast
+    stages: []
+    councils: [fast_scanners, light_check]
+  - name: requirement-change
+    event_types: [requirement_changed]
+    tier: full
+    stages: [requirements, design, security]
+  - name: design-change
+    event_types: [design_changed]
+    tier: full
+    stages: [design, development, security]
+  - name: manual-full-review
+    event_types: [manual_request]
+    tier: full
+    stages: [requirements, design, development, testing, security, cicd, release]
+  - name: pull-request-full-review
+    event_types: [pull_request]
+    tier: full
+    stages: [requirements, design, development, testing, security, cicd, release]
+  - name: tag-full-review
+    event_types: [tag]
+    tier: full
+    stages: [release, security, cicd]
+  - name: pipeline-run-full-review
+    event_types: [pipeline_run]
+    tier: full
+    stages: [cicd, security, testing]
+stage_councils:
+  requirements: [requirements]
+  design: [design]
+  development: [development]
+  testing: [testing]
+  security: [security]
+  cicd: [cicd]
+  release: [release]
+  audit: [audit]
+severity_rounds:
+  low: 2
+  medium: 3
+  high: 5
+hard_ceiling: 8
+token_budget: 50000
+time_budget_seconds: 300
+max_retries: 3
+retry_backoff_seconds: 1

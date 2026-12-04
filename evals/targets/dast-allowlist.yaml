@@ -1,0 +1,20 @@
+# DAST Target Allowlist for Section 13.1 Evaluations
+# DAST is strictly restricted to these local targets.
+version: 1
+policy: local_targets_only
+targets:
+  - name: owasp-juice-shop
+    url: http://127.0.0.1:3000
+    https_proxy_origin: https://localhost:3000
+    compose_service: juice-shop
+    purpose: Intentional vulnerable Node/Express app for DAST recall evaluation
+  - name: owasp-webgoat
+    url: http://127.0.0.1:8080/WebGoat
+    https_proxy_origin: https://localhost:8080
+    compose_service: webgoat
+    purpose: Intentional vulnerable Java/Spring app for OWASP Top 10 evaluation
+  - name: owasp-benchmark
+    url: https://127.0.0.1:8443/benchmark
+    https_proxy_origin: https://127.0.0.1:8443
+    compose_service: owasp-benchmark
+    purpose: Calibrated vulnerability benchmark suite for precision/recall scoring

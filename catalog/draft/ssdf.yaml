@@ -1,0 +1,152 @@
+- control_id: CTRL-SSDF-001
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PO.1.2
+  title: Document security requirements
+  paraphrase: Product requirements should state the security needs that shape implementation and verification.
+  sdlc_stage: requirements
+  owner_council: requirements
+  check_type: manual
+  evidence_source: Approved requirement records and security review
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Add measurable security requirements and link them to the affected product scope.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-002
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PO.2.2
+  title: Train personnel for secure development
+  paraphrase: Teams should receive role-appropriate preparation for secure software development tasks.
+  sdlc_stage: operations
+  owner_council: development
+  check_type: manual
+  evidence_source: Training plan, attendance records, and role mapping
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Record assigned training, completion evidence, and any role-specific gaps.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-003
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PS.1.1
+  title: Protect development environments
+  paraphrase: Development environments and associated resources should be protected from unauthorized use or modification.
+  sdlc_stage: development
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Repository permissions, runner configuration, and access review
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Restrict environment access and review the controls that protect build and source resources.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-004
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PW.4.1
+  title: Track third-party components
+  paraphrase: Software dependencies should be identified and recorded so their provenance and risk can be assessed.
+  sdlc_stage: development
+  owner_council: security
+  check_type: automated
+  evidence_source: Software composition analysis and dependency inventory
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: sca
+  remediation_hint: Generate an up-to-date component inventory and resolve dependencies with unknown provenance.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-005
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PW.5.1
+  title: Apply secure coding practices
+  paraphrase: Development practices should reduce common security defects and be consistently applied.
+  sdlc_stage: development
+  owner_council: development
+  check_type: semi_automated
+  evidence_source: Secure coding standard, review evidence, and static-analysis results
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Apply the approved coding standard and address the identified deviations.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-006
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PW.7.1
+  title: Review code for security defects
+  paraphrase: Code review should assess security-relevant changes and verify that defects are addressed.
+  sdlc_stage: testing
+  owner_council: testing
+  check_type: manual
+  evidence_source: Pull-request review records and tracked security findings
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Record an independent review and resolve or explicitly disposition each security finding.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-007
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: PW.8.1
+  title: Test software security properties
+  paraphrase: Security tests should be selected for the software's risks and run as part of its verification process.
+  sdlc_stage: testing
+  owner_council: testing
+  check_type: semi_automated
+  evidence_source: Test plans, CI outcomes, and defect records
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Add risk-based tests and retain their results with the build evidence.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final
+- control_id: CTRL-SSDF-008
+  framework: nist-ssdf
+  framework_version: "1.1"
+  source_ref: RV.1.1
+  title: Receive and triage vulnerability reports
+  paraphrase: Reported vulnerabilities should have an owned intake, assessment, and response path.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: manual
+  evidence_source: Vulnerability intake records and response tracking
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+  remediation_hint: Publish an intake path and track each report through assessment and disposition.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://csrc.nist.gov/pubs/sp/800/218/final

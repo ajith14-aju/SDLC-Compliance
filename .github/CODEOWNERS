@@ -1,0 +1,15 @@
+# Default owners
+* @sdlc-maintainers
+
+# Compliance-owner review required for control catalog, policies, and ledger
+/catalog/ @compliance-owner
+/policies/ @compliance-owner
+/engine/app/policy/ @compliance-owner
+/engine/app/ledger/ @compliance-owner
+
+# Security team review required for workflows, infra, auth, and egress
+/.github/workflows/ @security-team
+/infra/ @security-team
+/engine/app/api/v1/auth.py @security-team
+/engine/app/egress/ @security-team
+/engine/app/identity/ @security-team

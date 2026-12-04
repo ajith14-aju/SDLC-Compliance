@@ -1,0 +1,253 @@
+- control_id: CTRL-ASVS-001
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 2.2.1
+  title: Validate input against expected rules
+  paraphrase: Inputs used by the application should be checked against explicit business and security constraints.
+  sdlc_stage: development
+  owner_council: development
+  check_type: semi_automated
+  evidence_source: Validation tests and code review evidence
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 1
+  remediation_hint: Add service-side validation and tests for accepted structure, values, and bounds.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md
+- control_id: CTRL-ASVS-002
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 2.2.3
+  title: Check related input for consistency
+  paraphrase: Related input values should be evaluated together against documented consistency rules.
+  sdlc_stage: development
+  owner_council: development
+  check_type: semi_automated
+  evidence_source: Business-rule tests and code review evidence
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Add cross-field validation and tests for invalid combinations.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md
+- control_id: CTRL-ASVS-003
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 6.2.12
+  title: Screen new passwords against breach data
+  paraphrase: Password creation and change flows should reject credentials found in an approved compromised-password source.
+  sdlc_stage: development
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Authentication tests and password-policy configuration
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Integrate a privacy-preserving compromised-password check and test its failure behavior.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+- control_id: CTRL-ASVS-004
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 6.3.3
+  title: Require strong multi-factor authentication
+  paraphrase: Access should require more than one independent authentication factor unless an approved risk decision says otherwise.
+  sdlc_stage: design
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Identity-provider policy and authentication test results
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Enforce the approved factor combination at the trusted authentication service.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+- control_id: CTRL-ASVS-005
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 7.3.1
+  title: Enforce inactivity reauthentication
+  paraphrase: Inactive sessions should require reauthentication within the risk-approved period.
+  sdlc_stage: design
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Session configuration and integration tests
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Configure and test the documented inactivity timeout in the trusted session service.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+- control_id: CTRL-ASVS-006
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 7.3.2
+  title: Bound maximum session lifetime
+  paraphrase: Sessions should expire at the documented absolute limit and require a fresh authentication event.
+  sdlc_stage: design
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Session configuration and integration tests
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Set an absolute session lifetime and verify expiry behavior in integration tests.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+- control_id: CTRL-ASVS-007
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 7.4.3
+  title: Offer session revocation after factor changes
+  paraphrase: Users should be able to invalidate other active sessions after changing an authentication factor.
+  sdlc_stage: development
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Account-security workflow tests
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Add a session-revocation flow and test it after each supported factor update.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+- control_id: CTRL-ASVS-008
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 11.2.1
+  title: Use reviewed cryptography implementations
+  paraphrase: Cryptographic operations should rely on maintained implementations with independent validation.
+  sdlc_stage: development
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Dependency inventory and cryptographic design review
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Replace custom cryptographic code with a reviewed library and record its supported version.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md
+- control_id: CTRL-ASVS-009
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 11.2.3
+  title: Meet minimum cryptographic strength
+  paraphrase: Cryptographic algorithms and parameters should provide the minimum security strength required by the pinned standard.
+  sdlc_stage: design
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Cryptographic inventory and configuration review
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+    minimum_security_bits: 128
+  remediation_hint: Upgrade weak algorithms or parameters and document the resulting cryptographic configuration.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md
+- control_id: CTRL-ASVS-010
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 11.4.1
+  title: Avoid disallowed general-purpose hashes
+  paraphrase: General cryptographic use should rely on hashes accepted by the applicable cryptographic policy.
+  sdlc_stage: development
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Static-analysis results and cryptographic code review
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 1
+  remediation_hint: Replace disallowed hash functions with an approved construction for the specific use case.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md
+- control_id: CTRL-ASVS-011
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 16.2.1
+  title: Record actionable security-event context
+  paraphrase: Security log events should include enough structured context to support investigation and correlation.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Logging schema and representative event samples
+  severity: medium
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Add the missing event context fields and verify that logs remain free of secret values.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md
+- control_id: CTRL-ASVS-012
+  framework: owasp-asvs
+  framework_version: 5.0.0
+  source_ref: 16.4.2
+  title: Protect log integrity and access
+  paraphrase: Security records should be access-controlled and protected from unauthorized alteration.
+  sdlc_stage: operations
+  owner_council: security
+  check_type: semi_automated
+  evidence_source: Logging-store configuration and integrity verification records
+  severity: high
+  enforcement: warn
+  params:
+    finding_category: other
+    asvs_level: 2
+    requirement_level: 2
+  remediation_hint: Restrict write access, define retention, and verify integrity controls on stored logs.
+  ai_generated: true
+  verified_by: null
+  verified_on: null
+  source_url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md

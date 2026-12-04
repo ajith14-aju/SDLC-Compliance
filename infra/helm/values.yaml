@@ -1,0 +1,5 @@
+tier: "1"
+replicaCount: 1
+image:
+  repository: sdlc-governance-engine
+  tag: "local"

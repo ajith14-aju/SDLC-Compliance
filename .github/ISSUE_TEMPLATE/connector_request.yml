@@ -1,0 +1,30 @@
+name: Connector Request
+description: Request a new CI/CD, SCM, or scanner connector
+title: "[Connector]: "
+labels: ["connector", "enhancement"]
+body:
+  - type: input
+    id: system_name
+    attributes:
+      label: Target System / Scanner
+      placeholder: "e.g., Bitbucket, Checkov, Snyk"
+    validations:
+      required: true
+  - type: dropdown
+    id: connector_type
+    attributes:
+      label: Connector Type
+      options:
+        - SCM / PR Check Publisher
+        - SARIF Scanner Adapter
+        - Identity / OIDC Provider
+        - Notification Channel
+    validations:
+      required: true
+  - type: textarea
+    id: auth_and_replay
+    attributes:
+      label: Authentication, Signature & Replay Requirements
+      description: Describe webhook HMAC/OIDC auth and idempotency/replay protections.
+    validations:
+      required: true

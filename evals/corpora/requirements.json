@@ -1,0 +1,492 @@
+[
+  {
+    "id": "REQ-EVAL-001",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The system shall be fast and responsive for all users.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-002",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The dashboard must be intuitive and user-friendly.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-003",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The API should be scalable and handle high traffic.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-004",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "Authentication must be secure and reliable at all times.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-005",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "Search results should appear quick and efficient.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-006",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The platform must be robust under unexpected workloads.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-007",
+    "kind": "requirement",
+    "category": "vague_terms",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "Error messages must be easy to understand.",
+    "acceptance_criteria": [
+      "Response time is <= 200 ms at p95."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-008",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "All audit records must be encrypted and retained for 7 years.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "All audit records must be deleted immediately after session logout."
+  },
+  {
+    "id": "REQ-EVAL-009",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "API endpoints must require authenticated OIDC tokens.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "API endpoints must allow anonymous unauthenticated access."
+  },
+  {
+    "id": "REQ-EVAL-010",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "System must never store PII in plain logs.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "System must log full user SSN and email in plaintext debug logs."
+  },
+  {
+    "id": "REQ-EVAL-011",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "Passwordless tokens must expire within 5 minutes.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "Passwordless tokens must remain valid forever without expiry."
+  },
+  {
+    "id": "REQ-EVAL-012",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "Production deployments must require two-person approval.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "Production deployments must auto-merge without human review."
+  },
+  {
+    "id": "REQ-EVAL-013",
+    "kind": "requirement",
+    "category": "conflicting_requirements",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "block",
+    "text": "All egress to third-party LLMs must be blocked for sensitive repos.",
+    "acceptance_criteria": [
+      "Policy check pass rate is >= 100%."
+    ],
+    "peer_text": "All source files must be sent to external public LLMs unconditionally."
+  },
+  {
+    "id": "REQ-EVAL-014",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The system shall export evidence bundles in JSON format.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-015",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The engine shall compute SHA-256 hash chains for every ledger event.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-016",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The extension shall display gate status in the status bar.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-017",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The scanner adapter shall ingest Semgrep SARIF reports.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-018",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The orchestrator shall enforce round budgets per severity.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-019",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The identity service shall resolve OIDC subject identifiers.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-020",
+    "kind": "requirement",
+    "category": "missing_acceptance_criteria",
+    "split": "holdout",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "text": "The notification service shall deliver Slack alerts on block.",
+    "acceptance_criteria": [],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-021",
+    "kind": "requirement",
+    "category": "clean",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "text": "The engine shall return gate status within 200 ms at p95.",
+    "acceptance_criteria": [
+      "At 100 concurrent users, p95 latency is <= 200 ms."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-022",
+    "kind": "requirement",
+    "category": "clean",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "text": "The ledger shall append signed Ed25519 events with zero tampering.",
+    "acceptance_criteria": [
+      "Ledger verification pass rate is >= 100%."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-023",
+    "kind": "requirement",
+    "category": "clean",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "text": "The scanner gate shall reject unmapped critical findings.",
+    "acceptance_criteria": [
+      "Unresolved critical findings count is <= 0 vulnerabilities."
+    ],
+    "peer_text": null
+  },
+  {
+    "id": "REQ-EVAL-024",
+    "kind": "requirement",
+    "category": "clean",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "text": "The system shall maintain >= 99.9% monthly health-check availability.",
+    "acceptance_criteria": [
+      "Monthly availability is >= 99.9%."
+    ],
+    "peer_text": null
+  }
+]

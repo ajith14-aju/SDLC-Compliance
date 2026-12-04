@@ -1,0 +1,38 @@
+name: Customer-side scanner gates
+
+on:
+  push:
+    branches: ["**"]
+  pull_request_target:
+    branches: ["**"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    if: github.event_name == 'push' || github.event_name == 'pull_request_target'
+    uses: ./.github/workflows/scanner-gitleaks-reusable.yml
+    with:
+      base: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
+      head: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+
+  semgrep:
+    if: github.event_name == 'pull_request_target'
+    uses: ./.github/workflows/scanner-semgrep-reusable.yml
+    with:
+      base: ${{ github.event.pull_request.base.sha }}
+      head: ${{ github.event.pull_request.head.sha }}
+      exposure: ${{ vars.SDLC_EXPOSURE || 'development' }}
+
+  sca:
+    if: github.event_name == 'pull_request_target' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/scanner-sca-reusable.yml
+    with:
+      base: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.sha }}
+      head: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+      exposure: ${{ vars.SDLC_EXPOSURE || 'development' }}
+      container_image: ${{ vars.SDLC_CONTAINER_IMAGE || '' }}

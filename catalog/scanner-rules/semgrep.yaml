@@ -1,0 +1,15 @@
+rules:
+  - id: python.lang.security.audit.eval-detected
+    languages:
+      - python
+    message: Dynamic execution through eval is prohibited.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+          - pattern: pickle.loads(...)
+    metadata:
+      category: security
+      technology:
+        - python

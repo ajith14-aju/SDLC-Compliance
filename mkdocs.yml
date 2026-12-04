@@ -1,0 +1,36 @@
+site_name: Council SDLC Governance
+site_description: Multi-agent council-based SDLC governance engine and VS Code extension
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+
+nav:
+  - Home: index.md
+  - Quick Start: quickstart.md
+  - Concepts: concepts.md
+  - Extension Guide: extension-guide.md
+  - Admin Guide: admin-guide.md
+  - Security & Privacy: security-privacy.md
+  - Auditor Guide: auditor-guide.md
+  - Troubleshooting & FAQ: troubleshooting-faq.md
+  - Contributing & ADRs: contributing.md
+  - Git & Release Workflow: git-release-workflow.md
+  - Reference:
+      - Engine API (OpenAPI): reference/api.md
+      - Extension Settings: reference/settings.md
+      - Upgrade, Backup & Restore Runbook: runbooks/upgrade-backup-restore.md

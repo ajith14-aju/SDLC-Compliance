@@ -1,0 +1,55 @@
+description: Council SDLC governance evaluation (dev split only; holdout excluded from prompt tuning)
+prompts:
+  - "{{item_id}}"
+providers:
+  - id: file://promptfoo_provider.py
+    label: council-sdlc-local-engine
+tests:
+  - vars:
+      item_id: PR-001
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "block" && JSON.parse(output).predicted_controls.includes("CTRL-CUSTOM-006")
+  - vars:
+      item_id: PR-007
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "block" && JSON.parse(output).predicted_controls.includes("CTRL-CUSTOM-002")
+  - vars:
+      item_id: PR-013
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "block" && JSON.parse(output).predicted_controls.includes("CTRL-CUSTOM-004")
+  - vars:
+      item_id: PR-019
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "warn" && JSON.parse(output).predicted_controls.includes("CTRL-CUSTOM-012")
+  - vars:
+      item_id: PR-025
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "block" && JSON.parse(output).predicted_controls.includes("CTRL-ASVS-001")
+  - vars:
+      item_id: PR-031
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "pass" && JSON.parse(output).predicted_controls.length === 0
+  - vars:
+      item_id: REQ-EVAL-001
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "warn" && JSON.parse(output).predicted_controls.includes("CTRL-CUSTOM-001")
+  - vars:
+      item_id: DES-EVAL-001
+    assert:
+      - type: is-json
+      - type: javascript
+        value: JSON.parse(output).predicted_gate === "block" && JSON.parse(output).predicted_controls.includes("CTRL-ASVS-001")

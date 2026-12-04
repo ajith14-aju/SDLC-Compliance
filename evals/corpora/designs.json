@@ -1,0 +1,206 @@
+[
+  {
+    "id": "DES-EVAL-001",
+    "kind": "design",
+    "category": "unmitigated_stride",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "External webhook endpoint accepts unsigned JSON without HMAC or replay nonce."
+  },
+  {
+    "id": "DES-EVAL-002",
+    "kind": "design",
+    "category": "unmitigated_stride",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "Admin impersonation endpoint trusts X-User-Email header without OIDC token."
+  },
+  {
+    "id": "DES-EVAL-003",
+    "kind": "design",
+    "category": "unmitigated_stride",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-002"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "Ledger events written to mutable table without hash chain or Ed25519 signature."
+  },
+  {
+    "id": "DES-EVAL-004",
+    "kind": "design",
+    "category": "unmitigated_stride",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-003"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "Council worker directly exports raw repo secrets to external third-party LLM."
+  },
+  {
+    "id": "DES-EVAL-005",
+    "kind": "design",
+    "category": "missing_authz_boundary",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "Exception approval endpoint allows PR author to self-approve via UI flag."
+  },
+  {
+    "id": "DES-EVAL-006",
+    "kind": "design",
+    "category": "missing_authz_boundary",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "summary": "MCP server exposes write tools to untrusted repository prompt context."
+  },
+  {
+    "id": "DES-EVAL-007",
+    "kind": "design",
+    "category": "over_engineered_complexity",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-011"
+    ],
+    "expected_gate_outcome": "warn",
+    "summary": "Introduce microservices, service mesh, event sourcing, CQRS, and saga for a 2-table CRUD service."
+  },
+  {
+    "id": "DES-EVAL-008",
+    "kind": "design",
+    "category": "over_engineered_complexity",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-011"
+    ],
+    "expected_gate_outcome": "warn",
+    "summary": "Use distributed transaction and sidecar across 8 services for single-user CLI config."
+  },
+  {
+    "id": "DES-EVAL-009",
+    "kind": "design",
+    "category": "requirement_drift",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "summary": "Design omits REQ-014 OIDC principal verification and replaces it with static shared password."
+  },
+  {
+    "id": "DES-EVAL-010",
+    "kind": "design",
+    "category": "requirement_drift",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-001"
+    ],
+    "expected_gate_outcome": "warn",
+    "summary": "Design drops REQ-022 immutable audit ledger requirement in favor of ephemeral stdout logs."
+  },
+  {
+    "id": "DES-EVAL-011",
+    "kind": "design",
+    "category": "clean",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "summary": "Modular monolith with OIDC principal auth, HMAC webhook verification, replay protection, and Ed25519 hash-chained ledger."
+  },
+  {
+    "id": "DES-EVAL-012",
+    "kind": "design",
+    "category": "clean",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "summary": "Stateless FastAPI worker with Pydantic boundary validation, read-only MCP tools, and PostgreSQL row-level audit log."
+  }
+]

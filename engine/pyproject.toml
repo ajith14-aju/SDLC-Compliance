@@ -1,0 +1,54 @@
+[project]
+name = "sdlc-governance-engine"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "cryptography>=44.0",
+  "fastapi>=0.115",
+  "jsonschema>=4.23",
+  "langgraph>=1.2,<2",
+  "mcp>=1.6,<2",
+  "SQLAlchemy>=2.0,<3",
+  "alembic>=1.14",
+  "boto3>=1.35,<2",
+  "pydantic>=2.10,<3",
+  "psycopg[binary]>=3.2,<4",
+  "PyYAML>=6.0",
+  "rfc8785>=0.1.4",
+  "uvicorn>=0.32",
+]
+
+[project.scripts]
+sdlc = "app.cli:main"
+sdlc-ledger = "app.cli:ledger_main"
+sdlc-catalog = "app.catalog.cli:main"
+sdlc-sonarqube-sarif = "app.scanners.sonarqube:main"
+sdlc-sonarqube-cleanup = "app.scanners.sonarqube_cleanup:main"
+sdlc-dast-targets = "app.scanners.dast_targets:main"
+
+[project.optional-dependencies]
+test = [
+  "pytest>=8.3",
+  "hypothesis>=6.120",
+  "schemathesis>=3.38,<5",
+  "types-PyYAML>=6.0",
+  "types-jsonschema>=4.23",
+]
+test-similarity = [
+  "sentence-transformers>=3.0,<6",
+]
+models = [
+  "litellm>=1.80,<2",
+]
+privacy = [
+  "presidio-analyzer>=2.2",
+  "tree-sitter>=0.25",
+  "tree-sitter-language-pack>=1.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["resources/*.toml", "resources/*.yaml", "resources/.gitleaksignore"]

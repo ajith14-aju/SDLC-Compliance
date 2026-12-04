@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sdlc-model-b-host
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: sdlc-model-b-host
+  template:
+    metadata:
+      labels:
+        app: sdlc-model-b-host
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: model-b-host
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SDLC_MODEL_B_STATELESS
+              value: "true"
+            - name: SDLC_WRITE_REQUEST_LOGS
+              value: "false"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          volumeMounts:
+            # Memory-only scratch; NO PersistentVolumeClaims permitted on Model B host.
+            - name: mem-tmp
+              mountPath: /tmp
+            - name: mtls-cert
+              mountPath: /etc/sdlc/mtls
+              readOnly: true
+      volumes:
+        - name: mem-tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: mtls-cert
+          secret:
+            secretName: {{ .Values.mtls.secretName }}

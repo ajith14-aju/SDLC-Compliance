@@ -1,0 +1,17 @@
+{
+  "action": "synchronize",
+  "number": 42,
+  "repository": {
+    "full_name": "acme/service",
+    "default_branch": "main"
+  },
+  "pull_request": {
+    "base": {
+      "ref": "main"
+    },
+    "head": {
+      "ref": "feature/recorded",
+      "sha": "3333333333333333333333333333333333333333"
+    }
+  }
+}

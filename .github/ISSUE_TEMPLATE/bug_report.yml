@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug in the Governance Engine or VS Code extension
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Engine (FastAPI / Councils / Ledger)
+        - VS Code Extension (council-sdlc)
+        - Catalog / OPA Policies
+        - CI / Workflows / Infra
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include steps to reproduce, expected behavior, and actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: req_id
+    attributes:
+      label: Related REQ-ID / Control ID
+      placeholder: "REQ-014 / CTRL-ASVS-001"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Traceback (redact secrets)
+      render: text

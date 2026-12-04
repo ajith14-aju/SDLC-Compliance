@@ -1,0 +1,16 @@
+replicaCount: 2
+image:
+  repository: ghcr.io/sdlc-governance/sdlc-model-b-host
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+mtls:
+  issuerName: step-ca-issuer
+  issuerKind: ClusterIssuer
+  dnsNames:
+    - model-b.sdlc.internal
+  secretName: model-b-mtls-cert
+
+networkPolicy:
+  approvedLlmCidrs:
+    - "10.200.0.0/24"

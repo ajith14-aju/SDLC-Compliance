@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "SonarQube",
+          "version": "2026.5",
+          "informationUri": "https://docs.sonarsource.com/sonarqube-server/",
+          "rules": [
+            {
+              "id": "python:S2076",
+              "shortDescription": {"text": "SonarQube issue"},
+              "properties": {"security-severity": "7.0"}
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "python:S2076",
+          "level": "warning",
+          "message": {"text": "SonarQube issue; details are retained in local evidence."},
+          "properties": {
+            "sonar.issueKey": "sample-issue-1",
+            "security-severity": "7.0",
+            "sonar.rawIssue": {
+              "key": "sample-issue-1",
+              "rule": "python:S2076",
+              "severity": "MAJOR",
+              "type": "VULNERABILITY",
+              "component": "sample_sdlc_main:moduleKey:src/unsafe.py",
+              "line": 23,
+              "message": "Unsafe dynamic execution"
+            }
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/unsafe.py"},
+                "region": {"startLine": 23}
+              }
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "sonar.projectKey": "sample_sdlc_main",
+        "sonar.metrics": {
+          "bugs": "0",
+          "vulnerabilities": "1",
+          "code_smells": "2",
+          "coverage": "84.0"
+        },
+        "sonar.metricsSource": "api/measures/component"
+      }
+    }
+  ]
+}

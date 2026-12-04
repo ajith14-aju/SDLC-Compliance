@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sdlc-model-b-host
+description: Stateless, memory-only Model B host with mTLS (cert-manager/step-ca) and strict egress NetworkPolicy.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

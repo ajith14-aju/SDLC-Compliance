@@ -1,0 +1,103 @@
+name: Customer-side gitleaks gate
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: Trusted base commit to scan against
+        required: true
+        type: string
+      head:
+        description: Commit under review
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.base }}
+          path: trusted-base
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.head }}
+          path: workspace
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        with:
+          go-version: "1.23.x"
+      - name: Install pinned engine, gitleaks, and OPA
+        env:
+          SDLC_BASE: ${{ inputs.base }}
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.24.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python -m pip install "$GITHUB_WORKSPACE/trusted-base/engine"
+          curl --fail --location --silent --show-error \
+            https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static \
+            --output "$RUNNER_TEMP/opa"
+          echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  $RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Generate gitleaks SARIF
+        working-directory: workspace
+        env:
+          SDLC_BASE: ${{ inputs.base }}
+          SDLC_HEAD: ${{ inputs.head }}
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-gitleaks-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-gitleaks-temp
+        run: |
+          sdlc scan --tool gitleaks --base "$SDLC_BASE" --head "$SDLC_HEAD" \
+            --output "$RUNNER_TEMP/gitleaks.sarif"
+      - name: Run authoritative engine secret gate
+        working-directory: workspace
+        env:
+          SDLC_BASE: ${{ inputs.base }}
+          SDLC_HEAD: ${{ inputs.head }}
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-gitleaks-state
+          SDLC_TEMP_DIR: ${{ runner.temp }}/sdlc-gitleaks-temp
+          SDLC_POLICY_PATH: ${{ github.workspace }}/trusted-base/policies/rego/gate.rego
+        shell: bash
+        run: |
+          set +e
+          sdlc check --base "$SDLC_BASE" --head "$SDLC_HEAD" \
+            --sarif "$RUNNER_TEMP/gitleaks.sarif" --json > "$RUNNER_TEMP/gitleaks-gate.json"
+          result=$?
+          set -e
+          python "$GITHUB_WORKSPACE/trusted-base/connectors/github-actions/write_summary.py" \
+            "$RUNNER_TEMP/gitleaks-gate.json"
+          exit "$result"
+      - name: Verify local gate ledger
+        if: always()
+        env:
+          SDLC_STATE_DIR: ${{ runner.temp }}/sdlc-gitleaks-state
+        run: |
+          if [ -f "$SDLC_STATE_DIR/ledger.jsonl" ]; then
+            sdlc-ledger verify --ledger "$SDLC_STATE_DIR/ledger.jsonl" \
+              --public-key "$SDLC_STATE_DIR/local-dev-ed25519.pub"
+          fi
+      - name: Preserve gitleaks SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gitleaks-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gitleaks.sarif
+            ${{ runner.temp }}/sdlc-gitleaks-state/ledger.jsonl
+            ${{ runner.temp }}/sdlc-gitleaks-state/local-dev-ed25519.pub
+            ${{ runner.temp }}/sdlc-gitleaks-state/local-dev-ed25519.keyring.json
+            ${{ runner.temp }}/sdlc-gitleaks-state/runs/
+            ${{ runner.temp }}/sdlc-gitleaks-state/evidence/
+          if-no-files-found: warn
+          retention-days: 30

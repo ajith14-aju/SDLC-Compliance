@@ -1,0 +1,11 @@
+version: 1
+rules:
+  "gitleaks:generic-api-key": CTRL-CUSTOM-006
+  "semgrep:python.lang.security.audit.eval-detected": CTRL-CUSTOM-002
+  "codeql:py/reflective-execution": CTRL-CUSTOM-002
+  "SonarQube:python:S2076": CTRL-CUSTOM-002
+  "ZAP:40012": CTRL-SSDF-005
+  "Nuclei:example-alert": CTRL-SSDF-005
+  "trivy:*": CTRL-SSDF-004
+  "trivy:OS_PACKAGE_VULNERABILITY": CTRL-SSDF-004
+  "osv-scanner:*": CTRL-SSDF-004

@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+test/**
+webview/**
+tsconfig*.json
+eslint.config.*
+vitest.config.ts
+vite.webview.config.ts
+esbuild.mjs
+.vscode-test.mjs
+**/*.map
+**/*.ts
+!dist/**
+!media/**
+!sidecar/**

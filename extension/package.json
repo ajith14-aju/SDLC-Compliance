@@ -1,0 +1,676 @@
+{
+  "name": "council-sdlc",
+  "displayName": "Council SDLC",
+  "description": "IDE governance client for the Council SDLC Governance Engine. Renders advisory/authoritative decisions from the engine.",
+  "publisher": "sdlc-publisher-placeholder",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "categories": [
+    "Linters",
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "sdlc",
+    "governance",
+    "security",
+    "compliance",
+    "ai"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sdlc-governance/council-sdlc.git"
+  },
+  "private": true,
+  "type": "module",
+  "main": "./dist/extension.js",
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "activationEvents": [
+    "workspaceContains:.sdlc/config.yaml",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In untrusted workspaces, Council SDLC runs in restricted mode: no engine sidecar spawn, no command execution, and no network calls."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "council-sdlc.checkCurrentFile",
+        "title": "SDLC: Check Current File",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "council-sdlc.analyzeWorkspace",
+        "title": "SDLC: Analyze Workspace (Council Stream)",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "council-sdlc.showCiGateResult",
+        "title": "SDLC: Show Gate Result",
+        "icon": "$(verified)"
+      },
+      {
+        "command": "council-sdlc.showGoNoGo",
+        "title": "SDLC: Show Go/No-Go Report",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "council-sdlc.importSarif",
+        "title": "SDLC: Import SARIF"
+      },
+      {
+        "command": "council-sdlc.signIn",
+        "title": "SDLC: Sign In (GitHub / Enterprise OIDC)",
+        "icon": "$(account)"
+      },
+      {
+        "command": "council-sdlc.restartEngine",
+        "title": "SDLC: Restart Engine Connection",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "council-sdlc.selectCatalog",
+        "title": "SDLC: Select Control Catalog Path",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "council-sdlc.refreshViews",
+        "title": "SDLC: Refresh Governance Views",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "council-sdlc.openWalkthrough",
+        "title": "SDLC: Open Getting Started Walkthrough"
+      },
+      {
+        "command": "council-sdlc.requestException",
+        "title": "SDLC: Request Policy Exception"
+      },
+      {
+        "command": "council-sdlc.verifyEvidenceBundle",
+        "title": "SDLC: Verify Evidence Bundle"
+      },
+      {
+        "command": "council-sdlc.markFalsePositive",
+        "title": "SDLC: Mark Finding as False Positive"
+      },
+      {
+        "command": "council-sdlc.explainFinding",
+        "title": "SDLC: Explain Finding in Chat"
+      },
+      {
+        "command": "council-sdlc.filterFindings",
+        "title": "%cmd.filterFindings%",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "council-sdlc.groupFindings",
+        "title": "%cmd.groupFindings%",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "council-sdlc.openTraceabilityWebview",
+        "title": "%cmd.openTraceabilityWebview%",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "council-sdlc.openEvidenceBundleWebview",
+        "title": "%cmd.openEvidenceBundleWebview%",
+        "icon": "$(package)"
+      },
+      {
+        "command": "council-sdlc.openCatalogBrowserWebview",
+        "title": "%cmd.openCatalogBrowserWebview%",
+        "icon": "$(book)"
+      },
+      {
+        "command": "council-sdlc.installHooks",
+        "title": "SDLC: Install Advisory Git Hooks (pre-commit / pre-push)"
+      },
+      {
+        "command": "council-sdlc.uninstallHooks",
+        "title": "SDLC: Uninstall Managed Git Hooks"
+      },
+      {
+        "command": "council-sdlc.validateCommitMessage",
+        "title": "SDLC: Validate Commit Message & Suggest REQ-ID"
+      },
+      {
+        "command": "council-sdlc.showPullRequestPanel",
+        "title": "SDLC: Show Pull Request Gate Panel",
+        "icon": "$(git-pull-request)"
+      }
+    ],
+    "configuration": {
+      "title": "Council SDLC Governance",
+      "properties": {
+        "sdlc.engineMode": {
+          "type": "string",
+          "enum": [
+            "local",
+            "server",
+            "modelB"
+          ],
+          "default": "local",
+          "scope": "machine-overridable",
+          "description": "Engine execution mode: local (advisory sidecar), server (authoritative remote), or modelB (managed zero-retention remote)."
+        },
+        "sdlc.engineUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "scope": "machine-overridable",
+          "description": "Base URL of the Council SDLC FastAPI engine."
+        },
+        "sdlc.failBehavior": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "failOpenAdvisory"
+          ],
+          "default": "warn",
+          "scope": "resource",
+          "description": "Behavior when the engine reports blocking findings or is unreachable."
+        },
+        "sdlc.dataClassification": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "sensitive",
+            "unsure"
+          ],
+          "default": "unsure",
+          "scope": "resource",
+          "description": "Default repository data classification used by the engine egress gate."
+        },
+        "sdlc.egress.thirdPartyAgents": {
+          "type": "string",
+          "enum": [
+            "off",
+            "minimal",
+            "snippetsNonSensitive"
+          ],
+          "default": "minimal",
+          "scope": "resource",
+          "description": "Controls what third-party editor agents may receive through the engine egress gate."
+        },
+        "sdlc.enforcement.onSave": {
+          "type": "string",
+          "enum": [
+            "off",
+            "fast"
+          ],
+          "default": "fast",
+          "scope": "resource",
+          "description": "Run fast deterministic single-file checks automatically on document save."
+        },
+        "sdlc.catalog.path": {
+          "type": "string",
+          "default": "catalog",
+          "scope": "machine-overridable",
+          "description": "Path to the versioned control catalog directory."
+        },
+        "sdlc.mtls.certPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Path to the client certificate PEM for Model B / server mTLS authentication."
+        },
+        "sdlc.mtls.keyPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Path to the client private key PEM for Model B / server mTLS authentication."
+        },
+        "sdlc.localEngine.runtime": {
+          "type": "string",
+          "enum": [
+            "process",
+            "docker"
+          ],
+          "default": "process",
+          "scope": "machine-overridable",
+          "description": "How to launch the local engine sidecar in local mode."
+        },
+        "sdlc.localEngine.executable": {
+          "type": "string",
+          "default": "python",
+          "scope": "machine-overridable",
+          "description": "Python/uvicorn executable used to spawn the local FastAPI sidecar."
+        },
+        "sdlc.localEngine.dockerImage": {
+          "type": "string",
+          "default": "ghcr.io/sdlc-governance/engine:latest",
+          "scope": "machine-overridable",
+          "description": "Docker image used when sdlc.localEngine.runtime is set to docker."
+        },
+        "sdlc.telemetry.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Opt-in anonymized usage telemetry (OFF by default; respects VS Code global telemetry and never transmits code)."
+        },
+        "sdlc.diagnostics.maxPerFile": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 500,
+          "scope": "resource",
+          "description": "Maximum number of inline SDLC Governance diagnostics displayed per file."
+        },
+        "sdlc.diagnostics.debounceMs": {
+          "type": "integer",
+          "default": 250,
+          "minimum": 0,
+          "maximum": 5000,
+          "scope": "resource",
+          "description": "Debounce delay in milliseconds before triggering fast inline analysis."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sdlc-governance",
+          "title": "SDLC Governance",
+          "icon": "$(shield)"
+        }
+      ]
+    },
+    "views": {
+      "sdlc-governance": [
+        {
+          "id": "council-sdlc.gatesView",
+          "name": "%view.gates%"
+        },
+        {
+          "id": "council-sdlc.findingsView",
+          "name": "%view.findings%"
+        },
+        {
+          "id": "council-sdlc.traceabilityView",
+          "name": "%view.traceability%"
+        },
+        {
+          "id": "council-sdlc.exceptionsView",
+          "name": "%view.exceptions%"
+        },
+        {
+          "id": "council-sdlc.councilsView",
+          "name": "%view.councils%"
+        }
+      ]
+    },
+    "chatParticipants": [
+      {
+        "id": "council-sdlc.governance",
+        "name": "sdlc",
+        "fullName": "Council SDLC Governance",
+        "description": "SDLC governance, release readiness, gate status, security findings, requirements analysis, traceability, exceptions, and audit evidence. Use for questions like 'is this PR ready?', 'what blocks this branch?', or 'explain CTRL-SEC-001'.",
+        "isSticky": false,
+        "commands": [
+          {
+            "name": "requirements",
+            "description": "Analyse the current or selected requirement (ambiguity, NFRs, acceptance criteria, REQ-ID)."
+          },
+          {
+            "name": "design",
+            "description": "STRIDE and checklist review of the open design doc."
+          },
+          {
+            "name": "review",
+            "description": "Review the current diff or selection with the Code Review Council."
+          },
+          {
+            "name": "security",
+            "description": "Show consolidated security findings for the workspace."
+          },
+          {
+            "name": "trace",
+            "description": "Show requirement -> design -> code -> test -> release traceability chain for a REQ-ID."
+          },
+          {
+            "name": "gate",
+            "description": "Show current gate status for this branch/PR and what blocks it."
+          },
+          {
+            "name": "exception",
+            "description": "Start the override/exception request flow (reason, expiry, approver)."
+          },
+          {
+            "name": "release",
+            "description": "Show Go / No-Go release readiness summary."
+          },
+          {
+            "name": "audit",
+            "description": "Generate or verify a signed Requirement-to-Release evidence bundle."
+          },
+          {
+            "name": "explain",
+            "description": "Explain a control ID or finding in plain language."
+          }
+        ]
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "sdlc_check_file",
+        "displayName": "SDLC: Check File",
+        "modelDescription": "Run fast deterministic SDLC governance checks on a workspace file or diff (read-only). Always cite returned control IDs.",
+        "userDescription": "Check a file or diff for governance findings",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcCheckFile",
+        "tags": [
+          "sdlc",
+          "governance",
+          "security",
+          "read-only"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Workspace-relative or absolute path to the file."
+            },
+            "diff": {
+              "type": "string",
+              "description": "Optional unified diff to analyze instead of full file."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "sdlc_get_gate_status",
+        "displayName": "SDLC: Get Gate Status",
+        "modelDescription": "Query the current Block/Warn/Info gate status and unmet controls for a branch, PR, or release ref (read-only).",
+        "userDescription": "Check the governance gate status for a branch or PR",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcGateStatus",
+        "tags": [
+          "sdlc",
+          "governance",
+          "gate",
+          "read-only"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Git branch, PR, or release reference."
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "sdlc_trace_requirement",
+        "displayName": "SDLC: Trace Requirement",
+        "modelDescription": "Return the forward and backward traceability chain (requirement -> design -> code -> test -> release) for a REQ-### ID (read-only).",
+        "userDescription": "Trace a requirement across design, code, and tests",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcTraceRequirement",
+        "tags": [
+          "sdlc",
+          "governance",
+          "traceability",
+          "read-only"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "reqId": {
+              "type": "string",
+              "pattern": "^REQ-[0-9]{3}$",
+              "description": "Requirement identifier in REQ-### format."
+            }
+          },
+          "required": [
+            "reqId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "sdlc_find_requirement",
+        "displayName": "SDLC: Find Requirement",
+        "modelDescription": "Search tracked requirements by keyword or REQ-ID (read-only).",
+        "userDescription": "Search requirements by text",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcFindRequirement",
+        "tags": [
+          "sdlc",
+          "governance",
+          "requirements",
+          "read-only"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Search text or REQ-ID."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "sdlc_explain_control",
+        "displayName": "SDLC: Explain Control",
+        "modelDescription": "Explain a governance control ID (e.g. CTRL-SEC-001) and its policy intent (read-only).",
+        "userDescription": "Explain a governance control ID",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcExplainControl",
+        "tags": [
+          "sdlc",
+          "governance",
+          "controls",
+          "read-only"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "controlId": {
+              "type": "string",
+              "pattern": "^CTRL-[A-Z0-9]+-[0-9]{3}$",
+              "description": "Control ID in CTRL-XXX-### format."
+            }
+          },
+          "required": [
+            "controlId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "sdlc_request_exception",
+        "displayName": "SDLC: Request Exception",
+        "modelDescription": "Open a pending policy exception request for human review. Requires explicit user confirmation and NEVER auto-approves.",
+        "userDescription": "Request a time-bounded policy exception (requires human approval)",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "sdlcRequestException",
+        "tags": [
+          "sdlc",
+          "governance",
+          "exception",
+          "confirmation-required"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "controlId": {
+              "type": "string",
+              "pattern": "^CTRL-[A-Z0-9]+-[0-9]{3}$",
+              "description": "Control ID in CTRL-XXX-### format."
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 2000,
+              "description": "Business and technical justification for the exception."
+            },
+            "expiresInDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "description": "Requested expiry duration in days (1-90)."
+            }
+          },
+          "required": [
+            "controlId",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "council-sdlc.mcpProvider",
+        "label": "Council SDLC Governance Engine"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "council-sdlc.checkCurrentFile",
+          "when": "editorTextFocus",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "council-sdlc.refreshViews",
+          "when": "view =~ /^council-sdlc\\./",
+          "group": "navigation"
+        },
+        {
+          "command": "council-sdlc.filterFindings",
+          "when": "view == council-sdlc.findingsView",
+          "group": "navigation"
+        },
+        {
+          "command": "council-sdlc.groupFindings",
+          "when": "view == council-sdlc.findingsView",
+          "group": "navigation"
+        },
+        {
+          "command": "council-sdlc.openTraceabilityWebview",
+          "when": "view == council-sdlc.traceabilityView",
+          "group": "navigation"
+        },
+        {
+          "command": "council-sdlc.analyzeWorkspace",
+          "when": "view == council-sdlc.councilsView",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "council-sdlc.checkCurrentFile",
+          "when": "workspaceTrusted"
+        },
+        {
+          "command": "council-sdlc.analyzeWorkspace",
+          "when": "workspaceTrusted"
+        },
+        {
+          "command": "council-sdlc.restartEngine",
+          "when": "workspaceTrusted"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "council-sdlc.checkCurrentFile",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s",
+        "when": "editorTextFocus && workspaceTrusted"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "council-sdlc.gettingStarted",
+        "title": "Get Started with Council SDLC",
+        "description": "Connect to the governance engine, select your control catalog, and run your first check.",
+        "steps": [
+          {
+            "id": "connectEngine",
+            "title": "Connect or Start the Governance Engine",
+            "description": "Sign in with GitHub or Enterprise OIDC and verify the engine health in the status bar.\n[Sign In](command:council-sdlc.signIn) | [Restart Engine](command:council-sdlc.restartEngine)",
+            "completionEvents": [
+              "onCommand:council-sdlc.signIn",
+              "onCommand:council-sdlc.restartEngine"
+            ]
+          },
+          {
+            "id": "pickCatalog",
+            "title": "Pick Control Catalog",
+            "description": "Select the versioned control catalog directory used for deterministic policy checks.\n[Select Catalog Path](command:council-sdlc.selectCatalog)",
+            "completionEvents": [
+              "onCommand:council-sdlc.selectCatalog"
+            ]
+          },
+          {
+            "id": "runSampleCheck",
+            "title": "Run a Sample Check",
+            "description": "Open any source file and run a fast deterministic check.\n[Check Current File](command:council-sdlc.checkCurrentFile)",
+            "completionEvents": [
+              "onCommand:council-sdlc.checkCurrentFile"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build": "npm run build:webview && node esbuild.mjs",
+    "build:webview": "vite build --config vite.webview.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:integration": "vscode-test",
+    "generate:client": "openapi-typescript ../docs/openapi.json -o src/client/schema.d.ts",
+    "package:vsix": "vsce package --no-dependencies",
+    "package:offline": "node scripts/package-offline.mjs",
+    "publish:ovsx": "ovsx publish"
+  },
+  "dependencies": {
+    "@vscode-elements/elements": "^2.5.1",
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/vscode": "^1.101.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.17.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^2.1.8"
+  }
+}

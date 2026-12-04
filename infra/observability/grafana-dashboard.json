@@ -1,0 +1,57 @@
+{
+  "title": "Council SDLC Governance — SRE & FinOps",
+  "uid": "council-sdlc-sre-finops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total LLM Tokens",
+      "type": "stat",
+      "targets": [{ "expr": "sdlc_tokens_total", "legendFormat": "Tokens" }]
+    },
+    {
+      "id": 2,
+      "title": "Total Estimated Cost (USD)",
+      "type": "stat",
+      "targets": [{ "expr": "sdlc_cost_usd_total", "legendFormat": "USD" }]
+    },
+    {
+      "id": 3,
+      "title": "p95 Gate Latency (ms)",
+      "type": "gauge",
+      "targets": [{ "expr": "sdlc_gate_latency_p95_ms", "legendFormat": "p95 ms" }]
+    },
+    {
+      "id": 4,
+      "title": "Content-Hash Cache Hit Rate",
+      "type": "gauge",
+      "targets": [{ "expr": "sdlc_cache_hit_rate", "legendFormat": "Hit Rate" }]
+    },
+    {
+      "id": 5,
+      "title": "Round Counts & Escalations",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(sdlc_rounds_total[5m])", "legendFormat": "Rounds/s" },
+        { "expr": "rate(sdlc_escalations_total[5m])", "legendFormat": "Escalations/s" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Budget Exhaustion & Queue Depth",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "sdlc_budget_exhaustion_total", "legendFormat": "Budget Exhaustions" },
+        { "expr": "sdlc_queue_depth", "legendFormat": "Queue Depth" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Ledger Verification Failures",
+      "type": "stat",
+      "targets": [{ "expr": "sdlc_ledger_verification_failures_total", "legendFormat": "Failures" }]
+    }
+  ]
+}

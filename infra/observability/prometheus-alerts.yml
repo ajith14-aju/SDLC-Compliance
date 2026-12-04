@@ -1,0 +1,29 @@
+groups:
+  - name: council-sdlc-sre-finops
+    rules:
+      - alert: SdlcBudgetBurnHigh
+        expr: increase(sdlc_budget_exhaustion_total[15m]) > 0 or increase(sdlc_cost_usd_total[1h]) > 25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SDLC Governance budget burn or exhaustion detected"
+          description: "Budget exhaustion events or hourly USD burn exceeded threshold."
+
+      - alert: SdlcEscalationSpike
+        expr: rate(sdlc_escalations_total[10m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SDLC council escalation spike"
+          description: "Council escalation rate exceeded 0.2/sec over 10 minutes."
+
+      - alert: SdlcLedgerVerificationFailure
+        expr: increase(sdlc_ledger_verification_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SDLC evidence ledger verification failure"
+          description: "One or more ledger hash-chain or Ed25519 signature verifications failed."
