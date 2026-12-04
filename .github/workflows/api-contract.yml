@@ -28,7 +28,7 @@ jobs:
       - name: Install engine with contract test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e "engine[test]"
+          python -m pip install -e "engine[test]" ruff mypy
       - name: Verify docs/openapi.json is up-to-date
         run: |
           python -m app.api.v1.openapi
