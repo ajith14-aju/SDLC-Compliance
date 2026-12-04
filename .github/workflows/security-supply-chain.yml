@@ -43,11 +43,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: anchore/sbom-action@78fc58e266e87a38d4194b213753d429bcaff7f0
+      - uses: anchore/sbom-action@<VALID_SBOM_SHA>
         with:
           format: cyclonedx-json
           output-file: sbom.cdx.json
-      - uses: sigstore/cosign-installer@3454372f4339321b5be6a91550b21be9bf7e70c1
+      - uses: sigstore/cosign-installer@<VALID_COSIGN_SHA>
         with:
           cosign-release: "v2.4.1"
       - name: Sign SBOM on tagged release

@@ -67,13 +67,13 @@ jobs:
           severity: CRITICAL,HIGH
 
       - name: Generate CycloneDX SBOM (Syft)
-        uses: anchore/sbom-action@78fc58e266e87a38d4194b213753d429bcaff7f0 # v0.18.0
+        uses: anchore/sbom-action@<VALID_SBOM_SHA> # v0.18.0
         with:
           format: cyclonedx-json
           output-file: release-sbom.cdx.json
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@3454372f4339321b5be6a91550b21be9bf7e70c1 # v3.8.1
+        uses: sigstore/cosign-installer@<VALID_COSIGN_SHA> # v3.8.1
 
       - name: Keyless sign container images (Cosign)
         if: github.event_name == 'push'
