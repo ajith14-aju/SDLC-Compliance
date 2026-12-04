@@ -55,8 +55,13 @@ valid_exception if {
 }
 
 valid_exception_expiry(exception) if {
-	not exception.expires_at
+	object.get(exception, "expires_at", null) == null
 	exception.expiry >= input.context.evaluation_date
+}
+
+valid_exception_expiry(exception) if {
+        object.get(exception, "expires_at", null) == null
+        exception.expiry >= input.context.evaluation_date
 }
 
 valid_exception_expiry(exception) if {
@@ -66,8 +71,13 @@ valid_exception_expiry(exception) if {
 }
 
 valid_exception_target(exception) if {
-	not exception.control_id
-	not exception.finding_id
+        object.get(exception, "control_id", null) == null
+        object.get(exception, "finding_id", null) == null
+}
+
+valid_exception_target(exception) if {
+	object.get(exception, "control_id", null) == null
+	object.get(exception, "finding_id", null) == null
 }
 
 valid_exception_target(exception) if {
