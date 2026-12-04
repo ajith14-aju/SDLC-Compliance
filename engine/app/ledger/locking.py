@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 import os
+import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -27,7 +27,7 @@ def exclusive_file_lock(path: Path) -> Iterator[None]:
             lock_file.write(b"\0")
             lock_file.flush()
         lock_file.seek(0)
-        if os.name == "nt":
+        if sys.platform == "win32":
             import msvcrt
 
             msvcrt.locking(lock_file.fileno(), msvcrt.LK_LOCK, 1)
@@ -37,7 +37,7 @@ def exclusive_file_lock(path: Path) -> Iterator[None]:
                 lock_file.seek(0)
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
         else:
-            fcntl = importlib.import_module("fcntl")
+            import fcntl
 
             fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
             try:
