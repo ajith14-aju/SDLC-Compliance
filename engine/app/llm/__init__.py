@@ -3,10 +3,14 @@
 from app.llm.cache import ModelAReportCache
 from app.llm.classifier import AgentEgressContext
 from app.llm.factory import (
+    DEFAULT_OLLAMA_PROFILES,
     MODEL_REGISTRY,
     OLLAMA_PROVIDER_ID,
     ModelProfile,
+    create_default_ollama_assignments,
+    create_default_ollama_providers,
     create_llm_gateway,
+    ensure_ollama_running,
     get_model_name,
     get_ollama_provider,
 )
@@ -34,6 +38,7 @@ __all__ = [
     "LLMGateway",
     "LLMProvider",
     "LiteLLMProvider",
+    "DEFAULT_OLLAMA_PROFILES",
     "MODEL_REGISTRY",
     "ModelProfile",
     "OLLAMA_PROVIDER_ID",
@@ -45,6 +50,9 @@ __all__ = [
     "ProviderCompletion",
     "ProviderError",
     "create_llm_gateway",
+    "create_default_ollama_assignments",
+    "create_default_ollama_providers",
+    "ensure_ollama_running",
     "get_model_name",
     "get_ollama_provider",
 ]

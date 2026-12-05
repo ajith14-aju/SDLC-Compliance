@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import schemathesis
@@ -268,7 +270,9 @@ _contract_app = create_app(
     ),
     v1_rate_limiter=SlidingWindowRateLimiter(max_requests=100_000, window_seconds=60.0),
 )
-_schema = schemathesis.openapi.from_asgi("/openapi.json", _contract_app)
+# Schemathesis starts lifespan during collection, before pytest sets PYTEST_CURRENT_TEST.
+with patch.dict(os.environ, {"SDLC_DISABLE_LLM": "1"}):
+    _schema = schemathesis.openapi.from_asgi("/openapi.json", _contract_app)
 
 
 @_schema.auth()

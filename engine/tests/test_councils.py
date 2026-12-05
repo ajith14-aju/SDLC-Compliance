@@ -23,6 +23,7 @@ from app.councils import (
 )
 from app.councils.contracts import (
     AgentOutput,
+    AgentPrompt,
     CitedStatement,
     EvidenceCitation,
     RuleDecision,
@@ -30,8 +31,13 @@ from app.councils.contracts import (
 )
 from app.ledger.hashchain import JsonlLedger
 from app.ledger.signing import LocalDevSigner
+from app.llm import factory as llm_factory
+from app.llm.classifier import AgentEgressContext
+from app.llm.gateway import LLMGateway, ModelRouteIdentity
+from app.main import create_app
 from app.memory.blackboard import CouncilBlackboard
 from app.memory.repository import CouncilPrincipal, Tier0SQLiteStore
+from pydantic import BaseModel
 
 RESOURCE = Path(__file__).resolve().parents[1] / "app" / "resources" / "councils.yaml"
 
@@ -53,6 +59,47 @@ def task(**overrides: object) -> CouncilTask:
 def response(agent_id: str, summary: str, **fields: object) -> dict[str, object]:
     """Build a compact fake structured response."""
     return {"agent_id": agent_id, "summary": summary, **fields}
+
+
+class RecordingGateway(LLMGateway):
+    """Gateway test double recording which workers use the injected route."""
+
+    def __init__(self) -> None:
+        self.requests: list[AgentPrompt] = []
+
+    def configured_routes_for(self, agent_id: str) -> tuple[ModelRouteIdentity, ...]:
+        return (
+            ModelRouteIdentity(
+                provider_id="ollama",
+                model="qwen3.5:4b",
+                privacy_tier="local",
+            ),
+        )
+
+    def complete(
+        self,
+        prompt: AgentPrompt,
+        output_schema: type[BaseModel],
+        *,
+        egress_context: AgentEgressContext | None = None,
+    ) -> object:
+        del egress_context
+        self.requests.append(prompt)
+        if prompt.agent_id == "analyzer":
+            result = response(
+                "analyzer",
+                "The proposed change is ready.",
+                recommendation="Ship",
+                quality_score=0.95,
+            )
+        else:
+            result = response(
+                "challenger",
+                "No material gaps remain.",
+                shortcomings=[],
+                patch_requests=[],
+            )
+        return output_schema.model_validate(result)
 
 
 def make_blackboard(tmp_path: Path, council_id: str) -> tuple[CouncilBlackboard, Tier0SQLiteStore]:
@@ -240,6 +287,44 @@ def hybrid_council(
         challenge_agent_id="challenger",
         recorder=recorder,
     )
+
+
+def test_app_injects_gateway_into_hybrid_and_judge_without_default_server(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gateway = RecordingGateway()
+    application = create_app(llm_gateway=gateway)
+
+    assert application.state.llm_gateway is gateway
+    assert application.state.independent_judge.model_ids == frozenset({"ollama/qwen3.5:4b"})
+    council_factory = application.state.hybrid_council_factory
+    assert callable(council_factory)
+    blackboard, _ = make_blackboard(tmp_path, "hybrid")
+    council = council_factory(
+        "hybrid",
+        make_workers(ScriptedFakeLLM({}), ("analyzer", "challenger")),
+        blackboard,
+        analysis_agent_id="analyzer",
+        challenge_agent_id="challenger",
+    )
+
+    outcome = council.run(task())
+
+    assert outcome.decision == "Ship"
+    assert [(prompt.agent_id, prompt.phase) for prompt in gateway.requests] == [
+        ("analyzer", "analysis"),
+        ("challenger", "challenge"),
+    ]
+    monkeypatch.setattr(
+        llm_factory,
+        "get_ollama_provider",
+        lambda: pytest.fail("default app creation must not construct an Ollama provider"),
+    )
+    disabled_application = create_app()
+    assert disabled_application.state.llm_gateway is None
+    assert disabled_application.state.hybrid_council_factory is None
+    assert disabled_application.state.independent_judge is None
 
 
 def test_hybrid_repeats_patch_cycle_until_convergence(tmp_path: Path) -> None:

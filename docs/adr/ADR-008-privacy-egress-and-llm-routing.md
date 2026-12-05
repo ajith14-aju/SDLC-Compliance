@@ -42,10 +42,22 @@ Adopt option 3.
   without prompt or response contents. Local Ollama model names can be selected centrally
   through `app.llm.factory` profiles (`reasoning` defaults to `qwen3.5:4b`, `fast` to
   `phi4-mini`; `SDLC_LLM_REASONING_MODEL`, `SDLC_LLM_FAST_MODEL`, and `OLLAMA_HOST`
-  override those defaults). `create_llm_gateway` accepts per-agent `ollama_profiles`,
-  registers the local provider when needed, and resolves those model names into the
-  corresponding Ollama assignments. Requests still use the gateway's egress policy,
-  retries, and output-schema validation.
+  override those defaults). By default, `fast` and `triage` agents use the fast profile;
+  `analyzer`, `challenger`, `deep-review`, `deep_review`, and `judge` use reasoning.
+  `create_llm_gateway` accepts per-agent `ollama_profiles`, registers the local provider
+  when needed, and resolves those model names into the corresponding Ollama assignments.
+  `create_app(llm_gateway=...)` injects a prebuilt gateway into hybrid-council creation
+  and the independent judge. Without an injected gateway, FastAPI lifespan startup builds
+  one from explicit inputs or local defaults (Ollama assignments for `fast`, `triage`,
+  `analyzer`, `challenger`, and `judge`, plus a classifier/redactor egress gate) unless
+  `SDLC_DISABLE_LLM=1` or `PYTEST_CURRENT_TEST` is set. Default policy disables
+  third-party delivery. The default gate uses a process-local audit sink and is
+  **NOT FOR PRODUCTION**; production callers must inject a durable, signed audit gate.
+  When an assigned route uses Ollama, startup checks
+  `http://127.0.0.1:11434/api/tags`, starts `ollama serve` if needed, and waits for
+  readiness with a bounded timeout. Requests still use the gateway's egress policy,
+  retries, and output-schema validation. Provider, assignment, egress-gate, and redactor
+  defaults can each be overridden independently through `create_app`.
 - Every outbound integration names a consumer class: VS Code language models, Language
   Model Tools, MCP clients, and PR comments use the same classification, minimization,
   redaction, size checks, kill switch, and metadata-only audit gate. The FastAPI route

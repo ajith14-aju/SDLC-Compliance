@@ -463,9 +463,10 @@ def test_ollama_profiles_route_through_egress_and_output_validation(
     gate, audit, redactor = _gate()
     ollama = RecordingFakeLLM(
         {
-            "fast-worker": [{"message": "fast response"}],
-            "reasoning-worker": [{"message": "reasoning response"}],
-            "invalid-worker": [{"unexpected": "invalid output"}],
+            "triage": [{"message": "fast response"}],
+            "analyzer": [{"message": "reasoning response"}],
+            "deep-review": [{"unexpected": "invalid output"}],
+            "judge": [{"message": "judge response"}],
         }
     )
     fallback = FakeLLM({})
@@ -485,15 +486,10 @@ def test_ollama_profiles_route_through_egress_and_output_validation(
         providers={"fallback": fallback},
         assignments={
             agent_id: assignment(agent_id)
-            for agent_id in ("fast-worker", "reasoning-worker", "invalid-worker")
+            for agent_id in ("triage", "analyzer", "deep-review", "judge")
         },
         egress_gate=gate,
         redactor=redactor,
-        ollama_profiles={
-            "fast-worker": "fast",
-            "reasoning-worker": "reasoning",
-            "invalid-worker": "fast",
-        },
     )
 
     def complete(agent_id: str, request_id: str) -> object:
@@ -517,19 +513,22 @@ def test_ollama_profiles_route_through_egress_and_output_validation(
             ),
         )
 
-    fast_result = complete("fast-worker", "profile-fast-1")
-    reasoning_result = complete("reasoning-worker", "profile-reasoning-1")
+    fast_result = complete("triage", "profile-fast-1")
+    reasoning_result = complete("analyzer", "profile-reasoning-1")
+    judge_result = complete("judge", "profile-judge-1")
 
     assert isinstance(fast_result, FakeOutput)
     assert isinstance(reasoning_result, FakeOutput)
+    assert isinstance(judge_result, FakeOutput)
     assert fast_result.message == "fast response"
     assert reasoning_result.message == "reasoning response"
+    assert judge_result.message == "judge response"
     with pytest.raises(OutputValidationError):
-        complete("invalid-worker", "profile-invalid-1")
+        complete("deep-review", "profile-invalid-1")
 
-    assert ollama.models == ["phi4-mini", "qwen3.5:4b", "phi4-mini"]
-    assert [entry.action for entry in audit.entries] == ["allow", "allow", "allow"]
-    assert [record.schema_valid for record in gateway.usage] == [True, True, False]
+    assert ollama.models == ["phi4-mini", "qwen3.5:4b", "qwen3.5:4b", "qwen3.5:4b"]
+    assert [entry.action for entry in audit.entries] == ["allow"] * 4
+    assert [record.schema_valid for record in gateway.usage] == [True, True, True, False]
     assert fallback.requests == []
 
 

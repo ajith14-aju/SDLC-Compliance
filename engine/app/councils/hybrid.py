@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -17,6 +17,12 @@ from app.councils.base import (
 )
 from app.councils.contracts import AgentOutput, CouncilOutcome, CouncilTask, HumanOpenItem
 
+if TYPE_CHECKING:
+    from pydantic import BaseModel
+
+    from app.councils.contracts import AgentPrompt
+    from app.llm.gateway import LLMGateway
+
 StopReason = Literal[
     "rule_resolved",
     "completed",
@@ -24,6 +30,16 @@ StopReason = Literal[
     "budget_exhausted",
     "round_ceiling",
 ]
+
+
+class _GatewayStructuredLLM:
+    """Adapt a gateway to the structured worker contract without bypassing its checks."""
+
+    def __init__(self, gateway: LLMGateway) -> None:
+        self._gateway = gateway
+
+    def complete(self, prompt: AgentPrompt, output_schema: type[BaseModel]) -> object:
+        return self._gateway.complete(prompt, output_schema)
 
 
 class HybridGraphState(TypedDict):
@@ -55,7 +71,11 @@ class HybridCouncil(BaseCouncil):
         rule_orchestrator: RuleBasedOrchestrator | None = None,
         recorder: LocalSessionRecorder | None = None,
         stop_rules: Sequence[StopRule] | None = None,
+        llm_gateway: LLMGateway | None = None,
     ) -> None:
+        if llm_gateway is not None:
+            structured_llm = _GatewayStructuredLLM(llm_gateway)
+            workers = tuple(WorkerAgent(worker.config, structured_llm) for worker in workers)
         super().__init__(
             council_id,
             workers,

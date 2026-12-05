@@ -1,7 +1,12 @@
 """FastAPI application entry point."""
 
-from collections.abc import Awaitable, Callable
+import asyncio
+import os
+import secrets
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
 from datetime import datetime
+from functools import partial
 from time import perf_counter
 from typing import Any
 
@@ -31,14 +36,66 @@ from app.connectors.github_app import (
     GitHubAppWebhookVerifier,
     WebhookInbox,
 )
+from app.councils.hybrid import HybridCouncil
+from app.egress.classify import DataClassifier
+from app.egress.gate import EgressGate, EgressPolicy, InMemoryEgressAuditSink
+from app.egress.redact import Redactor
 from app.gates.service import GateMode, GateService
 from app.identity.break_glass import AuthorResolver, BreakGlassService
 from app.identity.exceptions import OverrideService
 from app.identity.principals import VerifiedPrincipal
 from app.identity.signed_approvals import ApprovalRequestStore, ApprovalService
+from app.llm import (
+    OLLAMA_PROVIDER_ID,
+    AgentModelAssignment,
+    LLMGateway,
+    LLMProvider,
+    create_default_ollama_assignments,
+    create_default_ollama_providers,
+    create_llm_gateway,
+    ensure_ollama_running,
+)
+from app.llm.judge import DEFAULT_JUDGE_AGENT_ID, GatewayJudgeModel, IndependentJudge
 from app.observability.metrics import GovernanceMetricsRegistry
 from app.observability.tracing import format_traceparent, parse_traceparent, start_span
 from app.orchestrator.trust_feedback import TrustFeedbackStore
+
+
+def _bind_llm_components(application: FastAPI, gateway: LLMGateway | None) -> None:
+    """Bind the same optional gateway into the app's council and judge components."""
+    application.state.llm_gateway = gateway
+    application.state.hybrid_council_factory = (
+        partial(HybridCouncil, llm_gateway=gateway) if gateway is not None else None
+    )
+    application.state.independent_judge = (
+        IndependentJudge(GatewayJudgeModel(gateway, DEFAULT_JUDGE_AGENT_ID))
+        if gateway is not None
+        else None
+    )
+
+
+def _llm_auto_init_disabled() -> bool:
+    """Return whether runtime configuration explicitly suppresses automatic LLM startup."""
+    return os.environ.get("SDLC_DISABLE_LLM") == "1" or "PYTEST_CURRENT_TEST" in os.environ
+
+
+def _create_default_llm_redactor() -> Redactor:
+    """Create a local redactor with an ephemeral, cryptographically random key."""
+    return Redactor(secrets.token_bytes(32))
+
+
+def _create_default_llm_egress_gate(redactor: Redactor) -> EgressGate:
+    """Create a local-only bootstrap gate; its in-memory audit sink is NOT FOR PRODUCTION."""
+    return EgressGate(
+        DataClassifier(),
+        redactor,
+        InMemoryEgressAuditSink(),
+        policy=EgressPolicy(
+            enabled=True,
+            third_party_zero_retention_terms_configured=False,
+            allow_snippets_nonsensitive=False,
+        ),
+    )
 
 
 def create_app(
@@ -66,9 +123,17 @@ def create_app(
     v1_idempotency_store: IdempotencyStore | None = None,
     metrics_registry: GovernanceMetricsRegistry | None = None,
     enable_mcp: bool = False,
+    llm_gateway: LLMGateway | None = None,
+    llm_providers: Mapping[str, LLMProvider] | None = None,
+    llm_assignments: Mapping[str, AgentModelAssignment] | None = None,
+    llm_egress_gate: EgressGate | None = None,
+    llm_redactor: Redactor | None = None,
 ) -> FastAPI:
-    """Build APIs with injected verified authentication and persistent services.
+    """Build APIs with injected services and optional managed LLM startup.
 
+    Pass a gateway created by ``app.llm.create_llm_gateway`` to enable council/judge LLM
+    components. Otherwise startup builds one from explicit configuration or safe local
+    Ollama defaults, unless LLM startup is disabled or running under pytest.
     @req REQ-014
     @req REQ-031
     """
@@ -119,14 +184,51 @@ def create_app(
             "are required together"
         )
 
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
+        resolved_gateway = llm_gateway
+        if resolved_gateway is None and not _llm_auto_init_disabled():
+            resolved_providers = (
+                llm_providers if llm_providers is not None else create_default_ollama_providers()
+            )
+            resolved_assignments = (
+                llm_assignments
+                if llm_assignments is not None
+                else create_default_ollama_assignments()
+            )
+            resolved_redactor = (
+                llm_redactor if llm_redactor is not None else _create_default_llm_redactor()
+            )
+            resolved_egress_gate = (
+                llm_egress_gate
+                if llm_egress_gate is not None
+                else _create_default_llm_egress_gate(resolved_redactor)
+            )
+            uses_ollama = any(
+                OLLAMA_PROVIDER_ID in (assignment.primary_provider_id, assignment.local_provider_id)
+                for assignment in resolved_assignments.values()
+            )
+            if uses_ollama:
+                await asyncio.to_thread(ensure_ollama_running)
+            resolved_gateway = create_llm_gateway(
+                providers=resolved_providers,
+                assignments=resolved_assignments,
+                egress_gate=resolved_egress_gate,
+                redactor=resolved_redactor,
+            )
+        _bind_llm_components(application, resolved_gateway)
+        yield
+
     application = FastAPI(
         title="Council SDLC Governance Engine",
         version="0.1.0",
         description=(
             "Authoritative SDLC governance engine API with OpenAPI 3.1 contract for IDE clients."
         ),
+        lifespan=lifespan,
     )
     application.openapi_version = "3.1.0"
+    _bind_llm_components(application, llm_gateway)
     register_problem_handlers(application)
     application.add_middleware(
         V1ApiMiddleware,

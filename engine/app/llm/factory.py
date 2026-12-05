@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import os
+import subprocess
+import time
+import urllib.error
+import urllib.request
 from collections.abc import Mapping
 from typing import Literal
 
@@ -18,6 +23,16 @@ from app.llm.gateway import (
 ModelProfile = Literal["reasoning", "fast"]
 OLLAMA_PROVIDER_ID = "ollama"
 
+DEFAULT_OLLAMA_PROFILES: Mapping[str, ModelProfile] = {
+    "fast": "fast",
+    "triage": "fast",
+    "analyzer": "reasoning",
+    "challenger": "reasoning",
+    "deep-review": "reasoning",
+    "deep_review": "reasoning",
+    "judge": "reasoning",
+}
+
 MODEL_REGISTRY: Mapping[ModelProfile, str] = {
     "reasoning": "qwen3.5:4b",
     "fast": "phi4-mini",
@@ -28,6 +43,7 @@ _PROFILE_ENV_VARS: Mapping[ModelProfile, str] = {
     "fast": "SDLC_LLM_FAST_MODEL",
 }
 _DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
+_OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 
 
 def get_model_name(profile: ModelProfile = "reasoning") -> str:
@@ -52,6 +68,77 @@ def get_ollama_provider(host: str | None = None) -> OllamaProvider:
     return OllamaProvider(base_url=resolved_host)
 
 
+def create_default_ollama_providers() -> dict[str, LLMProvider]:
+    """Return the local Ollama provider used by zero-configuration app startup."""
+    return {OLLAMA_PROVIDER_ID: get_ollama_provider()}
+
+
+def create_default_ollama_assignments() -> dict[str, AgentModelAssignment]:
+    """Create local-only assignments for the built-in fast and reasoning agents."""
+    return {
+        agent_id: AgentModelAssignment(
+            agent_id=agent_id,
+            primary_provider_id=OLLAMA_PROVIDER_ID,
+            primary_model=MODEL_REGISTRY[profile],
+            local_provider_id=OLLAMA_PROVIDER_ID,
+            local_model=MODEL_REGISTRY[profile],
+        )
+        for agent_id, profile in DEFAULT_OLLAMA_PROFILES.items()
+    }
+
+
+def ensure_ollama_running(
+    *,
+    startup_timeout_seconds: float = 15.0,
+    request_timeout_seconds: float = 1.0,
+    poll_interval_seconds: float = 0.25,
+) -> None:
+    """Ping the local Ollama API, starting ``ollama serve`` if it is unavailable."""
+    if not all(
+        math.isfinite(value) and value > 0
+        for value in (
+            startup_timeout_seconds,
+            request_timeout_seconds,
+            poll_interval_seconds,
+        )
+    ):
+        raise ValueError("Ollama startup timeouts and poll interval must be positive")
+    if _ollama_is_available(request_timeout_seconds):
+        return
+    try:
+        process = subprocess.Popen(
+            ["ollama", "serve"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+        )
+    except OSError as error:
+        raise RuntimeError(
+            "could not start Ollama; ensure the ollama executable is installed"
+        ) from error
+
+    deadline = time.monotonic() + startup_timeout_seconds
+    while True:
+        if _ollama_is_available(request_timeout_seconds):
+            return
+        exit_code = process.poll()
+        if exit_code is not None:
+            raise RuntimeError(f"ollama serve exited before becoming ready (exit code {exit_code})")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Ollama did not become available before the startup timeout")
+        time.sleep(min(poll_interval_seconds, remaining))
+
+
+def _ollama_is_available(timeout_seconds: float) -> bool:
+    try:
+        with urllib.request.urlopen(_OLLAMA_TAGS_URL, timeout=timeout_seconds) as response:
+            return bool(response.status == 200)
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
+
+
 def create_llm_gateway(
     providers: Mapping[str, LLMProvider],
     assignments: Mapping[str, AgentModelAssignment],
@@ -61,7 +148,18 @@ def create_llm_gateway(
     ollama_profiles: Mapping[str, ModelProfile] | None = None,
 ) -> LLMGateway:
     """Create the governed gateway with optional per-agent Ollama model profiles."""
-    profiles = ollama_profiles or {}
+    profiles = {
+        agent_id: profile
+        for agent_id, profile in DEFAULT_OLLAMA_PROFILES.items()
+        if agent_id in assignments
+        and OLLAMA_PROVIDER_ID
+        in (
+            assignments[agent_id].primary_provider_id,
+            assignments[agent_id].local_provider_id,
+        )
+    }
+    if ollama_profiles is not None:
+        profiles.update(ollama_profiles)
     unknown_agents = set(profiles).difference(assignments)
     if unknown_agents:
         raise ValueError(f"Ollama profiles reference unassigned agents: {sorted(unknown_agents)}")

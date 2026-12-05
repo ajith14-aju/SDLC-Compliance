@@ -12,6 +12,7 @@ from app.llm.classifier import AgentEgressContext
 from app.llm.gateway import LLMGateway, ModelRouteIdentity, ProviderError
 
 JudgeVerdict = Literal["supported", "unsupported", "uncertain"]
+DEFAULT_JUDGE_AGENT_ID = "judge"
 
 
 class JudgeResult(BaseModel):
@@ -77,7 +78,7 @@ class IndependentJudge:
 class GatewayJudgeModel:
     """Use a dedicated local/private LLMGateway assignment for evidence-backed judging."""
 
-    def __init__(self, gateway: LLMGateway, agent_id: str) -> None:
+    def __init__(self, gateway: LLMGateway, agent_id: str = DEFAULT_JUDGE_AGENT_ID) -> None:
         self._gateway = gateway
         self._agent_id = agent_id
         self._routes: tuple[ModelRouteIdentity, ...] = gateway.configured_routes_for(agent_id)
