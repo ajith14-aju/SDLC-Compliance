@@ -39,7 +39,13 @@ Adopt option 3.
   `FakeLLM` and local Ollama; Tier 1 supports LiteLLM routing to local/private and
   explicitly approved third-party models. Agent assignments set the provider, model,
   timeout, bounded retries, and zero-retention verification. Token usage is recorded
-  without prompt or response contents.
+  without prompt or response contents. Local Ollama model names can be selected centrally
+  through `app.llm.factory` profiles (`reasoning` defaults to `qwen3.5:4b`, `fast` to
+  `phi4-mini`; `SDLC_LLM_REASONING_MODEL`, `SDLC_LLM_FAST_MODEL`, and `OLLAMA_HOST`
+  override those defaults). `create_llm_gateway` accepts per-agent `ollama_profiles`,
+  registers the local provider when needed, and resolves those model names into the
+  corresponding Ollama assignments. Requests still use the gateway's egress policy,
+  retries, and output-schema validation.
 - Every outbound integration names a consumer class: VS Code language models, Language
   Model Tools, MCP clients, and PR comments use the same classification, minimization,
   redaction, size checks, kill switch, and metadata-only audit gate. The FastAPI route

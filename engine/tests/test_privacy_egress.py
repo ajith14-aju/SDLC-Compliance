@@ -23,6 +23,7 @@ from app.egress.gate import (
 from app.egress.minimal_payload import MinimalFinding
 from app.egress.redact import Redactor
 from app.egress.settings import GateFailureSettings
+from app.llm import factory as llm_factory
 from app.llm.cache import ModelAReportCache
 from app.llm.classifier import AgentEgressContext
 from app.llm.gateway import (
@@ -31,6 +32,7 @@ from app.llm.gateway import (
     LiteLLMProvider,
     LLMGateway,
     OllamaProvider,
+    OutputValidationError,
     ProviderCompletion,
     ProviderError,
 )
@@ -62,6 +64,30 @@ class MatchingDetector:
 
 class FakeOutput(BaseModel):
     message: str
+
+
+class RecordingFakeLLM(FakeLLM):
+    """Fake provider that also records the model selected by the gateway."""
+
+    def __init__(self, scripts: dict[str, list[object]]) -> None:
+        super().__init__(scripts)
+        self.models: list[str] = []
+
+    def complete(
+        self,
+        prompt: AgentPrompt,
+        output_schema: type[BaseModel],
+        *,
+        model: str,
+        timeout_seconds: float,
+    ) -> ProviderCompletion:
+        self.models.append(model)
+        return super().complete(
+            prompt,
+            output_schema,
+            model=model,
+            timeout_seconds=timeout_seconds,
+        )
 
 
 def _gate(
@@ -426,6 +452,85 @@ def test_gateway_retries_and_accounts_tokens_without_recording_prompt_content() 
     assert gateway.usage[1].input_tokens == 12
     assert gateway.usage[1].output_tokens == 7
     assert all(not hasattr(record, "prompt") for record in gateway.usage)
+
+
+def test_ollama_profiles_route_through_egress_and_output_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for variable in ("SDLC_LLM_FAST_MODEL", "SDLC_LLM_REASONING_MODEL"):
+        monkeypatch.delenv(variable, raising=False)
+
+    gate, audit, redactor = _gate()
+    ollama = RecordingFakeLLM(
+        {
+            "fast-worker": [{"message": "fast response"}],
+            "reasoning-worker": [{"message": "reasoning response"}],
+            "invalid-worker": [{"unexpected": "invalid output"}],
+        }
+    )
+    fallback = FakeLLM({})
+    monkeypatch.setattr(llm_factory, "get_ollama_provider", lambda: ollama)
+
+    def assignment(agent_id: str) -> AgentModelAssignment:
+        return AgentModelAssignment(
+            agent_id=agent_id,
+            primary_provider_id=llm_factory.OLLAMA_PROVIDER_ID,
+            primary_model="configured/default",
+            local_provider_id="fallback",
+            local_model="private/fallback",
+            max_retries=0,
+        )
+
+    gateway = llm_factory.create_llm_gateway(
+        providers={"fallback": fallback},
+        assignments={
+            agent_id: assignment(agent_id)
+            for agent_id in ("fast-worker", "reasoning-worker", "invalid-worker")
+        },
+        egress_gate=gate,
+        redactor=redactor,
+        ollama_profiles={
+            "fast-worker": "fast",
+            "reasoning-worker": "reasoning",
+            "invalid-worker": "fast",
+        },
+    )
+
+    def complete(agent_id: str, request_id: str) -> object:
+        return gateway.complete(
+            AgentPrompt(
+                agent_id=agent_id,
+                model="configured/default",
+                phase="review",
+                remaining_token_budget=100,
+                instructions="Review content.",
+                objective="Review the change.",
+                scope="One file.",
+                stop_condition="one_round",
+                data_block="ordinary non-sensitive content",
+                context_block="{}",
+            ),
+            FakeOutput,
+            egress_context=AgentEgressContext(
+                request_id=request_id,
+                repository_label="public",
+            ),
+        )
+
+    fast_result = complete("fast-worker", "profile-fast-1")
+    reasoning_result = complete("reasoning-worker", "profile-reasoning-1")
+
+    assert isinstance(fast_result, FakeOutput)
+    assert isinstance(reasoning_result, FakeOutput)
+    assert fast_result.message == "fast response"
+    assert reasoning_result.message == "reasoning response"
+    with pytest.raises(OutputValidationError):
+        complete("invalid-worker", "profile-invalid-1")
+
+    assert ollama.models == ["phi4-mini", "qwen3.5:4b", "phi4-mini"]
+    assert [entry.action for entry in audit.entries] == ["allow", "allow", "allow"]
+    assert [record.schema_valid for record in gateway.usage] == [True, True, False]
+    assert fallback.requests == []
 
 
 def test_ollama_adapter_validates_structured_content_and_usage() -> None:

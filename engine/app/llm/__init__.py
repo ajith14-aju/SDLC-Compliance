@@ -2,6 +2,14 @@
 
 from app.llm.cache import ModelAReportCache
 from app.llm.classifier import AgentEgressContext
+from app.llm.factory import (
+    MODEL_REGISTRY,
+    OLLAMA_PROVIDER_ID,
+    ModelProfile,
+    create_llm_gateway,
+    get_model_name,
+    get_ollama_provider,
+)
 from app.llm.gateway import (
     AgentModelAssignment,
     EgressBlocked,
@@ -26,6 +34,9 @@ __all__ = [
     "LLMGateway",
     "LLMProvider",
     "LiteLLMProvider",
+    "MODEL_REGISTRY",
+    "ModelProfile",
+    "OLLAMA_PROVIDER_ID",
     "JudgeInput",
     "JudgeResult",
     "ModelAReportCache",
@@ -33,4 +44,7 @@ __all__ = [
     "OutputValidationError",
     "ProviderCompletion",
     "ProviderError",
+    "create_llm_gateway",
+    "get_model_name",
+    "get_ollama_provider",
 ]
