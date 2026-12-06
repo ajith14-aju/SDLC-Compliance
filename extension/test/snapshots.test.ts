@@ -101,6 +101,8 @@ describe("Chat markdown snapshots & restricted mode", () => {
       | Control | Action | Severity | Message |
       | --- | --- | --- | --- |
       | \`CTRL-SEC-001\` | **Warn** | warning | Potential credential detected. |
+
+      **Locations:**  
       "
     `);
   });
