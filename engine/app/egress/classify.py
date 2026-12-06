@@ -75,6 +75,8 @@ class GitleaksTextDetector:
                     "stdin",
                     "--report-format",
                     "json",
+                    "--report-path",
+                    "-",
                     "--exit-code",
                     "0",
                 ],

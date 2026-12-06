@@ -239,6 +239,7 @@ def create_app(
     resolved_v1_service = v1_service or DefaultEngineApiService(
         mode=gate_mode or "local",
         feedback_store=feedback_store,
+        llm_gateway_provider=lambda: getattr(application.state, "llm_gateway", None),
     )
     v1_auth = create_v1_authenticator(
         token_verifier=v1_token_verifier,

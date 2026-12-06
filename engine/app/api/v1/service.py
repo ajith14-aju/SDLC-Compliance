@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
+import logging
 import re
 import uuid
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -18,6 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.v1.auth import (
     AuthenticatedSession,
@@ -73,6 +76,7 @@ from app.api.v1.models import (
 )
 from app.catalog.loader import load_catalog
 from app.councils.config import CouncilRegistry
+from app.councils.contracts import AgentPrompt
 from app.councils.requirements.analysis import (
     BusinessGoal,
     RequirementAnalysisRequest,
@@ -97,6 +101,13 @@ from app.identity.roles import (
 from app.json_types import JsonValue, validate_json_value
 from app.ledger.hashchain import LedgerSink
 from app.ledger.signing import Signer
+from app.llm.factory import ModelProfile, get_model_name
+from app.llm.gateway import (
+    EgressBlocked,
+    LLMGateway,
+    OutputValidationError,
+    ProviderError,
+)
 from app.orchestrator.trust_feedback import (
     FeedbackKind as TrustFeedbackKind,
 )
@@ -106,6 +117,7 @@ from app.orchestrator.trust_feedback import (
     UnknownTrustFinding,
 )
 
+_LOGGER = logging.getLogger(__name__)
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _DEFAULT_CATALOG_ROOT = _REPO_ROOT / "catalog"
 _DEFAULT_COUNCILS_PATH = Path(__file__).resolve().parents[2] / "resources" / "councils.yaml"
@@ -260,6 +272,14 @@ class _WorkspaceJob:
     findings: list[DiagnosticFinding] = field(default_factory=list)
 
 
+class _CouncilSummaryOutput(BaseModel):
+    """Compact structured summary returned by a local council agent."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    summary: str = Field(min_length=1, max_length=500)
+
+
 class DefaultEngineApiService:
     """In-process /v1 engine facade backed by catalog, councils, signer, and stores."""
 
@@ -277,7 +297,9 @@ class DefaultEngineApiService:
         egress_policy: EgressPolicy | None = None,
         egress_audit_sink: InMemoryEgressAuditSink | None = None,
         now_provider: Callable[[], datetime] | None = None,
+        llm_gateway_provider: Callable[[], LLMGateway | None] | None = None,
     ) -> None:
+        self._llm_gateway_provider = llm_gateway_provider
         self._mode: ApiRunMode = mode
         if authority is not None:
             if mode in {"local", "model_b"} and authority == "authoritative":
@@ -600,9 +622,71 @@ class DefaultEngineApiService:
         )
         yield f"event: {started.event}\ndata: {started.model_dump_json()}\n\n"
 
+        gateway = self._llm_gateway_provider() if self._llm_gateway_provider is not None else None
         total = max(1, len(job.councils))
         for idx, council in enumerate(job.councils, start=1):
             pct = int((idx / (total + 1)) * 100)
+            message = f"Council {council!r} completed deterministic checks."
+            if gateway is not None:
+                agent_id = "analyzer" if idx == 1 else "triage"
+                profile: ModelProfile = "reasoning" if agent_id == "analyzer" else "fast"
+                prompt = AgentPrompt(
+                    agent_id=agent_id,
+                    model=get_model_name(profile),
+                    phase="analysis",
+                    remaining_token_budget=512,
+                    instructions=(
+                        "Return a concise one-sentence advisory summary for this SDLC council. "
+                        "Do not claim compliance or successful checks unless supported by the "
+                        "provided data."
+                    ),
+                    objective="Summarize the completed deterministic checks for this council.",
+                    scope="A single council progress update for this workspace analysis.",
+                    stop_condition="One concise sentence in the summary field.",
+                    data_block=json.dumps(
+                        {
+                            "council": council,
+                            "ref": job.ref,
+                            "deterministic_checks_completed": True,
+                        },
+                        ensure_ascii=True,
+                        separators=(",", ":"),
+                    ),
+                    context_block=(
+                        "This is a local advisory update, not a blocking governance decision."
+                    ),
+                )
+                try:
+                    result = await asyncio.to_thread(
+                        gateway.complete,
+                        prompt,
+                        _CouncilSummaryOutput,
+                    )
+                except (EgressBlocked, OutputValidationError, ProviderError) as exc:
+                    _LOGGER.warning(
+                        "LLM council summary unavailable for agent %s (%s)",
+                        agent_id,
+                        type(exc).__name__,
+                    )
+                    message = (
+                        f"Council {council!r} completed deterministic checks; "
+                        f"LLM summary unavailable ({type(exc).__name__})."
+                    )
+                else:
+                    if isinstance(result, _CouncilSummaryOutput) and result.summary.strip():
+                        message = (
+                            f"[advisory][{agent_id}] {result.summary.strip()} "
+                            "(informational only; not the gate)"
+                        )
+                    else:
+                        _LOGGER.warning(
+                            "LLM council summary returned an unexpected result for agent %s",
+                            agent_id,
+                        )
+                        message = (
+                            f"Council {council!r} completed deterministic checks; "
+                            "LLM summary unavailable (invalid structured result)."
+                        )
             progress = CouncilProgressEvent(
                 event="council.progress",
                 job_id=job.job_id,
@@ -611,7 +695,7 @@ class DefaultEngineApiService:
                 council=council,
                 stage=council,
                 progress_pct=pct,
-                message=f"Council {council!r} completed deterministic checks.",
+                message=message,
                 timestamp=self._now(),
             )
             yield f"event: {progress.event}\ndata: {progress.model_dump_json()}\n\n"
