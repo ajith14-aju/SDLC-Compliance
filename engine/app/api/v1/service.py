@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import re
 import uuid
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -102,6 +103,7 @@ from app.json_types import JsonValue, validate_json_value
 from app.ledger.hashchain import LedgerSink
 from app.ledger.signing import Signer
 from app.llm.factory import ModelProfile, get_model_name
+from app.scanners.workspace import collect_workspace_files
 from app.llm.gateway import (
     EgressBlocked,
     LLMGateway,
@@ -265,6 +267,7 @@ class _WorkspaceJob:
     job_id: str
     ref: str
     councils: tuple[str, ...]
+    include_paths: tuple[str, ...]
     mode: ApiRunMode
     authority: ApiAuthority
     created_at: datetime
@@ -298,8 +301,19 @@ class DefaultEngineApiService:
         egress_audit_sink: InMemoryEgressAuditSink | None = None,
         now_provider: Callable[[], datetime] | None = None,
         llm_gateway_provider: Callable[[], LLMGateway | None] | None = None,
+        workspace_root: Path | None = None,
     ) -> None:
         self._llm_gateway_provider = llm_gateway_provider
+        env_workspace_root = os.environ.get("SDLC_WORKSPACE_ROOT")
+        self._workspace_root = (
+            workspace_root.resolve()
+            if workspace_root is not None
+            else (
+                Path(env_workspace_root).resolve()
+                if env_workspace_root
+                else Path(__file__).resolve().parents[4]
+            )
+        )
         self._mode: ApiRunMode = mode
         if authority is not None:
             if mode in {"local", "model_b"} and authority == "authoritative":
@@ -577,6 +591,7 @@ class DefaultEngineApiService:
             job_id=job_id,
             ref=request.ref,
             councils=tuple(selected_councils),
+            include_paths=request.include_paths,
             mode=self._mode,
             authority=self._authority,
             created_at=now,
@@ -607,6 +622,128 @@ class DefaultEngineApiService:
             )
         return job
 
+    def _scan_text_findings(self, file_path: str, source_text: str) -> list[DiagnosticFinding]:
+        findings: list[DiagnosticFinding] = []
+        for line_idx, line in enumerate(source_text.splitlines()):
+            for control_id, rule_id, pattern in _SECRET_PATTERNS:
+                match = pattern.search(line)
+                if match is None:
+                    continue
+                finding_id = f"fnd-{uuid.uuid4().hex[:10]}"
+                evidence_ref = _sha256_prefixed(
+                    {
+                        "file": file_path,
+                        "line": line_idx + 1,
+                        "rule_id": rule_id,
+                        "control_id": control_id,
+                    }
+                )
+                fingerprint = _sha256_prefixed(
+                    {
+                        "file": file_path,
+                        "rule_id": rule_id,
+                        "col": match.start(),
+                    }
+                )
+                gate_action: GateDecisionState = (
+                    "Block" if self._authority == "authoritative" else "Warn"
+                )
+                findings.append(
+                    DiagnosticFinding(
+                        id=finding_id,
+                        control_id=control_id,
+                        rule_id=rule_id,
+                        stage="security",
+                        severity="error",
+                        gate_action=gate_action,
+                        status="open",
+                        message=f"Potential secret or credential pattern detected ({rule_id}).",
+                        file=file_path,
+                        range=DiagnosticRange(
+                            start=DiagnosticPosition(line=line_idx, character=match.start()),
+                            end=DiagnosticPosition(line=line_idx, character=match.end()),
+                        ),
+                        evidence_ref=evidence_ref,
+                        fingerprint=fingerprint,
+                        tool="sdlc-fast-analyzer",
+                        requirement_id="REQ-004",
+                        remediation_hint=(
+                            "Remove secret literal and load from a managed secret store."
+                        ),
+                    )
+                )
+
+        if file_path.endswith((".py", ".ts")) and not _REQ_MARKER_RE.search(source_text):
+            finding_id = f"fnd-{uuid.uuid4().hex[:10]}"
+            findings.append(
+                DiagnosticFinding(
+                    id=finding_id,
+                    control_id="CTRL-SEC-001",
+                    rule_id="missing-req-marker",
+                    stage="development",
+                    severity="information",
+                    gate_action="Info",
+                    status="open",
+                    message="Source file has no @req REQ-### traceability marker.",
+                    file=file_path,
+                    range=DiagnosticRange(
+                        start=DiagnosticPosition(line=0, character=0),
+                        end=DiagnosticPosition(line=0, character=1),
+                    ),
+                    evidence_ref=_sha256_prefixed(
+                        {"file": file_path, "rule_id": "missing-req-marker"}
+                    ),
+                    fingerprint=_sha256_prefixed(
+                        {"file": file_path, "rule_id": "missing-req-marker"}
+                    ),
+                    tool="sdlc-traceability",
+                    requirement_id="REQ-005",
+                    remediation_hint=(
+                        "Add a # @req REQ-### or // @req REQ-### traceability marker."
+                    ),
+                )
+            )
+        return findings
+
+    def _run_codebase_sweep(
+        self, include_paths: tuple[str, ...]
+    ) -> tuple[int, bool, list[DiagnosticFinding]]:
+        collection = collect_workspace_files(
+            self._workspace_root,
+            include_paths,
+            allow_external_local_roots=(self._mode == "local"),
+        )
+        all_findings: list[DiagnosticFinding] = []
+        scanned_paths: set[str] = set()
+        for source_file in collection.files:
+            scanned_paths.add(source_file.relative_path)
+            all_findings.extend(
+                self._scan_text_findings(source_file.relative_path, source_file.content)
+            )
+
+        if scanned_paths:
+            self._findings.pop("fnd-seed-001", None)
+            stale_ids = [
+                fid for fid, existing in self._findings.items() if existing.file in scanned_paths
+            ]
+            for fid in stale_ids:
+                self._findings.pop(fid, None)
+            for finding in all_findings:
+                self._findings[finding.id] = finding
+            if all_findings:
+                self._feedback_store.register_findings(
+                    "workspace-default",
+                    [(finding.id, finding.control_id) for finding in all_findings],
+                )
+
+        all_findings.sort(
+            key=lambda item: (
+                0 if item.severity == "error" else 1 if item.severity == "warning" else 2,
+                item.file or "",
+            )
+        )
+        return len(collection.files), collection.truncated, all_findings
+
     async def stream_workspace_events(self, job_id: str) -> AsyncIterator[str]:
         job = self.get_workspace_job(job_id)
         job.status = "running"
@@ -617,10 +754,46 @@ class DefaultEngineApiService:
             mode=job.mode,
             authority=job.authority,
             progress_pct=0,
-            message=f"Starting workspace analysis for ref {job.ref}.",
+            message=f"Starting codebase analysis for ref {job.ref}.",
             timestamp=self._now(),
         )
         yield f"event: {started.event}\ndata: {started.model_dump_json()}\n\n"
+
+        files_scanned, truncated, sweep_findings = await asyncio.to_thread(
+            self._run_codebase_sweep,
+            job.include_paths,
+        )
+        job.findings = list(sweep_findings)
+
+        for finding in sweep_findings[:50]:
+            finding_event = CouncilProgressEvent(
+                event="council.finding",
+                job_id=job.job_id,
+                mode=job.mode,
+                authority=job.authority,
+                stage=finding.stage,
+                progress_pct=15,
+                message=finding.message,
+                finding=finding,
+                timestamp=self._now(),
+            )
+            yield f"event: {finding_event.event}\ndata: {finding_event.model_dump_json()}\n\n"
+
+        severity_counts: dict[str, int] = {}
+        control_counts: dict[str, int] = {}
+        for finding in sweep_findings:
+            severity_counts[finding.severity] = severity_counts.get(finding.severity, 0) + 1
+            control_counts[finding.control_id] = control_counts.get(finding.control_id, 0) + 1
+        top_findings = [
+            {
+                "file": f.file,
+                "control_id": f.control_id,
+                "severity": f.severity,
+                "stage": f.stage,
+                "message": f.message,
+            }
+            for f in sweep_findings[:8]
+        ]
 
         gateway = self._llm_gateway_provider() if self._llm_gateway_provider is not None else None
         total = max(1, len(job.councils))
@@ -636,18 +809,25 @@ class DefaultEngineApiService:
                     phase="analysis",
                     remaining_token_budget=512,
                     instructions=(
-                        "Return a concise one-sentence advisory summary for this SDLC council. "
+                        "Return a concise one-sentence advisory summary for this SDLC council "
+                        "referencing the scanned file count and findings in the provided data. "
                         "Do not claim compliance or successful checks unless supported by the "
                         "provided data."
                     ),
-                    objective="Summarize the completed deterministic checks for this council.",
-                    scope="A single council progress update for this workspace analysis.",
+                    objective="Summarize the codebase sweep findings for this council.",
+                    scope="A single council progress update for this codebase analysis.",
                     stop_condition="One concise sentence in the summary field.",
                     data_block=json.dumps(
                         {
                             "council": council,
                             "ref": job.ref,
                             "deterministic_checks_completed": True,
+                            "files_scanned": files_scanned,
+                            "scan_truncated": truncated,
+                            "findings_total": len(sweep_findings),
+                            "severity_counts": severity_counts,
+                            "control_counts": control_counts,
+                            "top_findings": top_findings,
                         },
                         ensure_ascii=True,
                         separators=(",", ":"),
@@ -655,6 +835,7 @@ class DefaultEngineApiService:
                     context_block=(
                         "This is a local advisory update, not a blocking governance decision."
                     ),
+                    enable_thinking=False,
                 )
                 try:
                     result = await asyncio.to_thread(
@@ -707,7 +888,11 @@ class DefaultEngineApiService:
             mode=job.mode,
             authority=job.authority,
             progress_pct=100,
-            message="Workspace council analysis completed.",
+            message=(
+                f"Codebase council analysis completed: scanned {files_scanned} files "
+                f"with {len(sweep_findings)} findings"
+                + (" (capped at scan limit)." if truncated else ".")
+            ),
             timestamp=self._now(),
         )
         yield f"event: {completed.event}\ndata: {completed.model_dump_json()}\n\n"

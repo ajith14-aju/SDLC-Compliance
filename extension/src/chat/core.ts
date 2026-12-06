@@ -1,5 +1,5 @@
 /** Pure testable @sdlc Chat Participant orchestrator. @req REQ-013 @req REQ-017 @req REQ-023 */
-import type { DiagnosticFinding } from "../client/apiClient.js";
+import type { CouncilProgressEvent, DiagnosticFinding } from "../client/apiClient.js";
 import type { components } from "../client/schema.js";
 import type {
   DataClassificationSetting,
@@ -41,6 +41,7 @@ export type SdlcSlashCommand =
   | "exception"
   | "release"
   | "audit"
+  | "analyze-codebase"
   | "explain";
 
 export interface ChatEvidenceAnchor {
@@ -86,12 +87,17 @@ export interface ChatEngineClient {
   getGoNoGoReport(release: string): Promise<GoNoGoReportResponse>;
   createEvidenceBundle(engagementId: string, release?: string): Promise<EvidenceBundleCreateResponse>;
   verifyEvidenceBundle(bundleId: string): Promise<EvidenceBundleVerifyResponse>;
+  analyzeWorkspaceStream?(
+    ref?: string,
+    includePaths?: readonly string[]
+  ): AsyncGenerator<CouncilProgressEvent, void, unknown>;
 }
 
 export interface ChatTurnContext {
   readonly command: string | undefined;
   readonly prompt: string;
   readonly historyPrompts: readonly string[];
+  readonly workspaceRoot?: string;
   readonly activeFilePath: string | undefined;
   readonly activeFileContent: string | undefined;
   readonly selectionText: string | undefined;
@@ -193,6 +199,7 @@ export function routeNaturalPrompt(
     "exception",
     "release",
     "audit",
+    "analyze-codebase",
     "explain"
   ];
   if (normalized && (valid as readonly string[]).includes(normalized)) {
@@ -223,6 +230,9 @@ export function routeNaturalPrompt(
   }
   if (/\b(requirement|req-|nfr|ambiguity|acceptance)\b/.test(lower)) {
     return "requirements";
+  }
+  if (/\b(analyze codebase|entire codebase|full codebase|whole repo|scan codebase)\b/.test(lower)) {
+    return "analyze-codebase";
   }
   if (/\b(review|diff|code)\b/.test(lower)) {
     return "review";
@@ -588,6 +598,83 @@ export async function handleSdlcChatTurn(
           usedLanguageModel: false,
           followups: [
             { label: "Verify Bundle", prompt: bundle.bundle_id, command: "audit" }
+          ]
+        };
+      }
+
+      case "analyze-codebase": {
+        if (!deps.engine.analyzeWorkspaceStream) {
+          stream.markdown("Full codebase analysis streaming is unavailable on this engine client.");
+          return { command, usedLanguageModel: false, followups: [] };
+        }
+        const ref = ctx.prompt.trim().split(/\s+/)[0] || "HEAD";
+        const includePaths = ctx.workspaceRoot ? [ctx.workspaceRoot] : [];
+        stream.progress(`Scanning entire codebase at ${ref} across SDLC councils...`);
+
+        const councilUpdates: { readonly council: string; readonly message: string }[] = [];
+        const streamedFindings: DiagnosticFinding[] = [];
+        let mode: string = "local";
+        let authority: "advisory" | "authoritative" = "advisory";
+        let completedMessage = "Codebase council analysis completed.";
+
+        for await (const ev of deps.engine.analyzeWorkspaceStream(ref, includePaths)) {
+          if (ctx.isCancellationRequested()) {
+            stream.markdown("Codebase analysis cancelled.");
+            return { command, usedLanguageModel: false, followups: [] };
+          }
+          mode = ev.mode;
+          authority = ev.authority;
+          if (ev.event === "job.started") {
+            stream.progress(ev.message);
+          } else if (ev.event === "council.finding" && ev.finding) {
+            streamedFindings.push(ev.finding);
+          } else if (ev.event === "council.progress") {
+            const label = ev.council ?? ev.stage ?? "council";
+            stream.progress(`[${String(ev.progress_pct)}%] ${label}: ${ev.message}`);
+            councilUpdates.push({ council: label, message: ev.message });
+          } else if (ev.event === "job.completed") {
+            completedMessage = ev.message;
+          }
+        }
+
+        const findingsRes = await deps.engine.listFindings();
+        const findings = findingsRes.items.length > 0 ? findingsRes.items : streamedFindings;
+        const errors = findings.filter((f) => f.severity === "error").length;
+        const warnings = findings.filter((f) => f.severity === "warning").length;
+        const infos = findings.length - errors - warnings;
+
+        stream.markdown(
+          `${formatModeAuthorityHeader(mode, authority)}\n\n` +
+            `### Full Codebase Analysis (\`${ref}\`)\n` +
+            `${completedMessage}\n\n` +
+            `- **Total Findings:** ${String(findings.length)} ` +
+            `(${String(errors)} error, ${String(warnings)} warning, ${String(infos)} info)\n`
+        );
+
+        if (councilUpdates.length > 0) {
+          stream.markdown("\n#### Council Reviews\n");
+          for (const update of councilUpdates) {
+            stream.markdown(`- **${update.council}:** ${update.message}\n`);
+          }
+        }
+
+        const displayLimit = 25;
+        emitFindingList(stream, findings.slice(0, displayLimit));
+        if (findings.length > displayLimit) {
+          stream.markdown(
+            `\n*Showing top ${String(displayLimit)} of ${String(findings.length)} findings. Open the Go/No-Go report or Problems panel to inspect all.*\n`
+          );
+        }
+
+        stream.button({ command: "council-sdlc.showGoNoGo", title: "Open Go/No-Go Report" });
+        stream.button({ command: "council-sdlc.refreshViews", title: "Refresh Governance Views" });
+        return {
+          command,
+          usedLanguageModel: false,
+          followups: [
+            { label: "Check Gate Status", prompt: "", command: "gate" },
+            { label: "Release Readiness", prompt: "current", command: "release" },
+            { label: "Generate Audit Bundle", prompt: "", command: "audit" }
           ]
         };
       }

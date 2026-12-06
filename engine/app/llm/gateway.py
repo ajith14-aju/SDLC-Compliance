@@ -173,12 +173,14 @@ class OllamaProvider:
         model: str,
         timeout_seconds: float,
     ) -> ProviderCompletion:
-        payload = {
+        payload: dict[str, object] = {
             "model": model,
             "stream": False,
             "format": output_schema.model_json_schema(),
             "messages": _messages(prompt),
         }
+        if prompt.enable_thinking is not None:
+            payload["think"] = prompt.enable_thinking
         try:
             body = self._transport.post(
                 self._url,

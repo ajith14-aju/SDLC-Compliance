@@ -121,12 +121,13 @@ export class TypedEngineService {
   async *analyzeWorkspaceStream(
     settings: SdlcExtensionSettings,
     auth: ResolvedAuthContext,
-    ref = "HEAD"
+    ref = "HEAD",
+    includePaths: readonly string[] = []
   ): AsyncGenerator<CouncilProgressEvent, void, unknown> {
     const opts = buildClientOptions(settings, auth);
     const client = createGovernanceApiClient(opts);
     const res = await client.POST("/v1/analysis/workspace", {
-      body: { ref, councils: [], include_paths: [] }
+      body: { ref, councils: [], include_paths: [...includePaths] }
     });
     const data = unwrap(res, "Workspace analysis failed to start");
     yield* streamWorkspaceAnalysisEvents(opts, data.job_id);

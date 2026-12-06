@@ -215,6 +215,7 @@ class AgentPrompt(BaseModel):
     stop_condition: str
     data_block: str
     context_block: str
+    enable_thinking: bool | None = None
 
 
 class RuleDecision(BaseModel):

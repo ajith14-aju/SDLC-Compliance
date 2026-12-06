@@ -353,6 +353,10 @@
             "description": "Generate or verify a signed Requirement-to-Release evidence bundle."
           },
           {
+            "name": "analyze-codebase",
+            "description": "Run a full deterministic and multi-council governance scan across the entire codebase."
+          },
+          {
             "name": "explain",
             "description": "Explain a control ID or finding in plain language."
           }

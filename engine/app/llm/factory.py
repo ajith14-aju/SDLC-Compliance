@@ -42,6 +42,10 @@ _PROFILE_ENV_VARS: Mapping[ModelProfile, str] = {
     "reasoning": "SDLC_LLM_REASONING_MODEL",
     "fast": "SDLC_LLM_FAST_MODEL",
 }
+_PROFILE_TIMEOUT_SECONDS: Mapping[ModelProfile, float] = {
+    "reasoning": 120.0,
+    "fast": 30.0,
+}
 _DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 _OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 
@@ -82,6 +86,7 @@ def create_default_ollama_assignments() -> dict[str, AgentModelAssignment]:
             primary_model=MODEL_REGISTRY[profile],
             local_provider_id=OLLAMA_PROVIDER_ID,
             local_model=MODEL_REGISTRY[profile],
+            timeout_seconds=_PROFILE_TIMEOUT_SECONDS[profile],
         )
         for agent_id, profile in DEFAULT_OLLAMA_PROFILES.items()
     }

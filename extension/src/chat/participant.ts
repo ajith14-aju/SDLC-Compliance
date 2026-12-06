@@ -148,7 +148,9 @@ export function registerSdlcChatParticipant(
         createEvidenceBundle: (engagementId, release) =>
           engineService.createEvidenceBundle(settings, auth, engagementId, release),
         verifyEvidenceBundle: (bundleId) =>
-          engineService.verifyEvidenceBundle(settings, auth, bundleId)
+          engineService.verifyEvidenceBundle(settings, auth, bundleId),
+        analyzeWorkspaceStream: (ref, includePaths) =>
+          engineService.analyzeWorkspaceStream(settings, auth, ref, includePaths)
       };
 
       const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? ".";
@@ -177,6 +179,7 @@ export function registerSdlcChatParticipant(
 
       const turnCtx: ChatTurnContext = {
         command: request.command,
+        ...(workspaceRoot ? { workspaceRoot } : {}),
         prompt: request.prompt,
         historyPrompts,
         activeFilePath,
