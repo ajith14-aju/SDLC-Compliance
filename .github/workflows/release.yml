@@ -135,7 +135,7 @@ jobs:
           subject-path: extension/*.vsix
 
       - name: Upload .vsix release artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e24b5fd6faa25a38553708006e58 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: council-sdlc-vsix
           path: extension/*.vsix
