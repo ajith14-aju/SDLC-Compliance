@@ -368,8 +368,8 @@ export async function handleSdlcChatTurn(
           command,
           usedLanguageModel: lm.usedLm,
           followups: [
-            { label: `Trace ${reqId}`, prompt: `/trace ${reqId}`, command: "trace" },
-            { label: "Check Gate", prompt: "/gate", command: "gate" }
+            { label: `Trace ${reqId}`, prompt: reqId, command: "trace" },
+            { label: "Check Gate", prompt: "", command: "gate" }
           ]
         };
       }
@@ -398,7 +398,7 @@ export async function handleSdlcChatTurn(
         return {
           command,
           usedLanguageModel: lm.usedLm,
-          followups: [{ label: "Check Gate", prompt: "/gate", command: "gate" }]
+          followups: [{ label: "Check Gate", prompt: "", command: "gate" }]
         };
       }
 
@@ -431,8 +431,8 @@ export async function handleSdlcChatTurn(
           command,
           usedLanguageModel: lm.usedLm,
           followups: [
-            { label: "Security Findings", prompt: "/security", command: "security" },
-            { label: "Gate Status", prompt: "/gate", command: "gate" }
+            { label: "Security Findings", prompt: "", command: "security" },
+            { label: "Gate Status", prompt: "", command: "gate" }
           ]
         };
       }
@@ -458,8 +458,8 @@ export async function handleSdlcChatTurn(
           command,
           usedLanguageModel: lm.usedLm,
           followups: [
-            { label: "Gate Status", prompt: "/gate", command: "gate" },
-            { label: "Request Exception", prompt: "/exception", command: "exception" }
+            { label: "Gate Status", prompt: "", command: "gate" },
+            { label: "Request Exception", prompt: "", command: "exception" }
           ]
         };
       }
@@ -486,7 +486,7 @@ export async function handleSdlcChatTurn(
         return {
           command,
           usedLanguageModel: false,
-          followups: [{ label: "Analyze Requirement", prompt: `/requirements ${reqId}`, command: "requirements" }]
+          followups: [{ label: "Analyze Requirement", prompt: reqId, command: "requirements" }]
         };
       }
 
@@ -553,7 +553,7 @@ export async function handleSdlcChatTurn(
         return {
           command,
           usedLanguageModel: false,
-          followups: [{ label: "Generate Audit Bundle", prompt: "/audit", command: "audit" }]
+          followups: [{ label: "Generate Audit Bundle", prompt: "", command: "audit" }]
         };
       }
 
@@ -587,7 +587,7 @@ export async function handleSdlcChatTurn(
           command,
           usedLanguageModel: false,
           followups: [
-            { label: "Verify Bundle", prompt: `/audit ${bundle.bundle_id}`, command: "audit" }
+            { label: "Verify Bundle", prompt: bundle.bundle_id, command: "audit" }
           ]
         };
       }
