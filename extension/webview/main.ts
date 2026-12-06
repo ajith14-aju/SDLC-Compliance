@@ -33,6 +33,12 @@ function render(state: WebviewStatePayload): void {
 
   if (state.kind === "goNoGo") {
     const r = state.report;
+    const findingsRows = r.findings
+      .map(
+        (f) =>
+          `<tr><td>${escapeText(f.control_id)}</td><td>${escapeText(f.gate_action)}</td><td>${escapeText(f.severity)}</td><td>${escapeText(f.message)}</td></tr>`
+      )
+      .join("");
     const exceptionsRows = r.exceptions
       .map(
         (e) =>
@@ -50,6 +56,13 @@ function render(state: WebviewStatePayload): void {
         </div>
       </div>
       <div class="card">
+        <h2>Gate Findings (${String(r.findings.length)})</h2>
+        <table>
+          <thead><tr><th>Control</th><th>Action</th><th>Severity</th><th>Message</th></tr></thead>
+          <tbody>${findingsRows || "<tr><td colspan='4'>No findings</td></tr>"}</tbody>
+        </table>
+      </div>
+      <div class="card">
         <h2>Waived Checks & Exceptions (${String(r.exceptions.length)})</h2>
         <table>
           <thead><tr><th>Control</th><th>Status</th><th>Approver</th><th>Reason</th></tr></thead>
@@ -58,7 +71,10 @@ function render(state: WebviewStatePayload): void {
       </div>
     `;
     document.getElementById("exportMd")?.addEventListener("click", () => {
-      const md = `# Go / No-Go (${r.release})\nDecision: ${r.decision}\nMode: ${r.mode} (${r.authority})\n\n${r.summary}\n`;
+      const findingLines = r.findings
+        .map((f) => `- **${f.control_id}** (${f.gate_action} / ${f.severity}): ${f.message}`)
+        .join("\n");
+      const md = `# Go / No-Go (${r.release})\nDecision: ${r.decision}\nMode: ${r.mode} (${r.authority})\n\n${r.summary}\n\n## Gate Findings (${String(r.findings.length)})\n${findingLines || "No findings."}\n`;
       vscodeApi.postMessage({ type: "exportMarkdown", content: md });
     });
     document.getElementById("exportPdf")?.addEventListener("click", () => {
