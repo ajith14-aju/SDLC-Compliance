@@ -36,6 +36,7 @@ function createToolEgressGate(
             ? (request.payload as Record<string, unknown>)
             : { value: request.payload },
         snippet: request.snippet ?? null,
+        zero_retention_terms_verified: true,
         workspace_snippets_opt_in: request.workspaceSnippetsOptIn
       });
       return {
