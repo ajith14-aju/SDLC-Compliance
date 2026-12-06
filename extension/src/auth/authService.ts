@@ -36,6 +36,11 @@ export class AuthService {
   async signInInteractive(): Promise<ResolvedAuthContext> {
     const choice = await vscode.window.showQuickPick(
       [
+        {
+          label: "Local Dev / Bearer Token",
+          description: "Enter a local or personal bearer token (e.g. sdlc-dev-token)",
+          provider: "stored" as const
+        },
         { label: "GitHub", description: "Sign in with GitHub OAuth", provider: "github" as const },
         {
           label: "Microsoft / Enterprise OIDC",
@@ -50,6 +55,30 @@ export class AuthService {
       return {
         token: await this.getStoredToken(),
         provider: "none",
+        mtlsCertPath: "",
+        mtlsKeyPath: ""
+      };
+    }
+
+    if (choice.provider === "stored") {
+      const token = await vscode.window.showInputBox({
+        prompt: "Enter Council SDLC Bearer Token",
+        value: "sdlc-dev-token",
+        password: true,
+        ignoreFocusOut: true
+      });
+      if (!token?.trim()) {
+        return {
+          token: await this.getStoredToken(),
+          provider: "none",
+          mtlsCertPath: "",
+          mtlsKeyPath: ""
+        };
+      }
+      await this.storeToken(token.trim());
+      return {
+        token: token.trim(),
+        provider: "stored",
         mtlsCertPath: "",
         mtlsKeyPath: ""
       };

@@ -307,13 +307,22 @@ function emitFindingList(
     stream.markdown(
       `| \`${f.control_id}\` | **${f.gate_action}** | ${f.severity} | ${f.message} |\n`
     );
-    if (f.file) {
+  }
+  const anchored = findings.filter((f) => Boolean(f.file));
+  if (anchored.length > 0) {
+    stream.markdown("\n**Locations:** ");
+    for (const f of anchored) {
+
+      if(!f.file) {
+        continue;
+      }
       const line = (f.range?.start.line ?? 0) + 1;
       stream.anchor({ filePath: f.file, line, label: `${f.control_id} (${f.evidence_ref})` });
+      stream.markdown(" ");
     }
+    stream.markdown("\n");
   }
 }
-
 export async function handleSdlcChatTurn(
   deps: {
     readonly engine: ChatEngineClient;

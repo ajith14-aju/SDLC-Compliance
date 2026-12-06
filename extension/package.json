@@ -590,15 +590,15 @@
       "commandPalette": [
         {
           "command": "council-sdlc.checkCurrentFile",
-          "when": "workspaceTrusted"
+          "when": "isWorkspaceTrusted"
         },
         {
           "command": "council-sdlc.analyzeWorkspace",
-          "when": "workspaceTrusted"
+          "when": "isWorkspaceTrusted"
         },
         {
           "command": "council-sdlc.restartEngine",
-          "when": "workspaceTrusted"
+          "when": "isWorkspaceTrusted"
         }
       ]
     },
@@ -607,7 +607,7 @@
         "command": "council-sdlc.checkCurrentFile",
         "key": "ctrl+alt+s",
         "mac": "cmd+alt+s",
-        "when": "editorTextFocus && workspaceTrusted"
+        "when": "editorTextFocus && isWorkspaceTrusted"
       }
     ],
     "walkthroughs": [
