@@ -103,7 +103,6 @@ from app.json_types import JsonValue, validate_json_value
 from app.ledger.hashchain import LedgerSink
 from app.ledger.signing import Signer
 from app.llm.factory import ModelProfile, get_model_name
-from app.scanners.workspace import collect_workspace_files
 from app.llm.gateway import (
     EgressBlocked,
     LLMGateway,
@@ -118,6 +117,7 @@ from app.orchestrator.trust_feedback import (
     TrustFeedbackStore,
     UnknownTrustFinding,
 )
+from app.scanners.workspace import collect_workspace_files
 
 _LOGGER = logging.getLogger(__name__)
 _REPO_ROOT = Path(__file__).resolve().parents[4]
