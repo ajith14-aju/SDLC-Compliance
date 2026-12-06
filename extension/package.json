@@ -382,14 +382,14 @@
               "description": "Workspace-relative or absolute path to the file."
             },
             "diff": {
-              "type": "string",
+              "type": ["string", "null"],
               "description": "Optional unified diff to analyze instead of full file."
             }
           },
           "required": [
             "path"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       {

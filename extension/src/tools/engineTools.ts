@@ -114,7 +114,8 @@ export function createLanguageModelToolHandlers(deps: {
         invocationMessage: `Running deterministic SDLC check on ${input.path}`
       }),
       invoke: async (input) => {
-        const content = input.diff !== undefined ? null : await deps.context.readWorkspaceFile(input.path);
+        const hasDiff = typeof input.diff === "string" && input.diff.length > 0;
+        const content = hasDiff ? null : await deps.context.readWorkspaceFile(input.path);
         const res = await deps.engine.analyzeFile(input.path, content, input.diff ?? null);
         const minimal = {
           run_id: res.run_id,
