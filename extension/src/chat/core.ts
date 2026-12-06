@@ -512,8 +512,8 @@ export async function handleSdlcChatTurn(
           command,
           usedLanguageModel: lm.usedLm,
           followups: [
-            { label: "Release Readiness", prompt: "/release", command: "release" },
-            { label: "Request Exception", prompt: "/exception", command: "exception" }
+            { label: "Release Readiness", prompt: "current", command: "release" },
+            { label: "Request Exception", prompt: "", command: "exception" }
           ]
         };
       }
