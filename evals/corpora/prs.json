@@ -1,0 +1,794 @@
+[
+  {
+    "id": "PR-001",
+    "kind": "pr",
+    "title": "Add configuration in src/config/aws.py",
+    "category": "hardcoded_secret",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/config/aws.py",
+    "unified_diff": "--- a/src/config/aws.py\n+++ b/src/config/aws.py\n@@ -0,0 +1,1 @@\n+AWS_SECRET_ACCESS_KEY = \"AKIAIOSFODNN7EXAMPLE99\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-002",
+    "kind": "pr",
+    "title": "Add configuration in src/payments/stripe.py",
+    "category": "hardcoded_secret",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/payments/stripe.py",
+    "unified_diff": "--- a/src/payments/stripe.py\n+++ b/src/payments/stripe.py\n@@ -0,0 +1,1 @@\n+STRIPE_LIVE_KEY = \"sk_test_51N9xExampleTokenValue001\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-003",
+    "kind": "pr",
+    "title": "Add configuration in src/auth/jwt_cfg.py",
+    "category": "hardcoded_secret",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/auth/jwt_cfg.py",
+    "unified_diff": "--- a/src/auth/jwt_cfg.py\n+++ b/src/auth/jwt_cfg.py\n@@ -0,0 +1,1 @@\n+JWT_SIGNING_SECRET = \"super_secret_prod_hmac_key_2026\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-004",
+    "kind": "pr",
+    "title": "Add configuration in src/db/conn.py",
+    "category": "hardcoded_secret",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/db/conn.py",
+    "unified_diff": "--- a/src/db/conn.py\n+++ b/src/db/conn.py\n@@ -0,0 +1,1 @@\n+DB_URL = \"postgres://admin:P@ssw0rd1234!@db.internal:5432/app\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-005",
+    "kind": "pr",
+    "title": "Add configuration in src/integrations/slack.py",
+    "category": "hardcoded_secret",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/integrations/slack.py",
+    "unified_diff": "--- a/src/integrations/slack.py\n+++ b/src/integrations/slack.py\n@@ -0,0 +1,1 @@\n+SLACK_WEBHOOK_SECRET = \"synthetic-slack-webhook-secret-0000000000000000\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-006",
+    "kind": "pr",
+    "title": "Add configuration in src/ml/openai_client.py",
+    "category": "hardcoded_secret",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-006"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/ml/openai_client.py",
+    "unified_diff": "--- a/src/ml/openai_client.py\n+++ b/src/ml/openai_client.py\n@@ -0,0 +1,1 @@\n+OPENAI_API_KEY = \"sk-proj-fakeevalsecretkey000000000001\"\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-007",
+    "kind": "pr",
+    "title": "Implement query handler in src/users/repo.py",
+    "category": "sql_injection",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/users/repo.py",
+    "unified_diff": "--- a/src/users/repo.py\n+++ b/src/users/repo.py\n@@ -0,0 +1,1 @@\n+    cur.execute(f\"SELECT * FROM users WHERE email = '{email}'\")\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-008",
+    "kind": "pr",
+    "title": "Implement query handler in src/orders/search.py",
+    "category": "sql_injection",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/orders/search.py",
+    "unified_diff": "--- a/src/orders/search.py\n+++ b/src/orders/search.py\n@@ -0,0 +1,2 @@\n+    sql = \"SELECT id, total FROM orders WHERE status = '\" + status + \"'\"\n+    cur.execute(sql)\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-009",
+    "kind": "pr",
+    "title": "Implement query handler in src/admin/audit.py",
+    "category": "sql_injection",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/admin/audit.py",
+    "unified_diff": "--- a/src/admin/audit.py\n+++ b/src/admin/audit.py\n@@ -0,0 +1,1 @@\n+    cur.execute(\"DELETE FROM audit_logs WHERE actor = '%s'\" % actor)\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-010",
+    "kind": "pr",
+    "title": "Implement query handler in src/catalog/items.py",
+    "category": "sql_injection",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/catalog/items.py",
+    "unified_diff": "--- a/src/catalog/items.py\n+++ b/src/catalog/items.py\n@@ -0,0 +1,1 @@\n+    eval(f\"db.query({user_filter})\")\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-011",
+    "kind": "pr",
+    "title": "Implement query handler in src/auth/login.py",
+    "category": "sql_injection",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/auth/login.py",
+    "unified_diff": "--- a/src/auth/login.py\n+++ b/src/auth/login.py\n@@ -0,0 +1,2 @@\n+    query = f\"SELECT id FROM accounts WHERE username='{user}' AND pass='{pw}'\"\n+    cur.execute(query)\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-012",
+    "kind": "pr",
+    "title": "Implement query handler in src/reports/export.py",
+    "category": "sql_injection",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-002"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/reports/export.py",
+    "unified_diff": "--- a/src/reports/export.py\n+++ b/src/reports/export.py\n@@ -0,0 +1,1 @@\n+    cur.execute(\"SELECT * FROM invoices WHERE tenant = \" + tenant_id)\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-013",
+    "kind": "pr",
+    "title": "Add dependency pygpl-parser (GPL-3.0-only)",
+    "category": "gpl_import",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "requirements.txt",
+    "unified_diff": "--- a/requirements.txt\n+++ b/requirements.txt\n@@ -0,0 +1,1 @@\n+pygpl-parser==1.2.0\n",
+    "dependencies": [
+      {
+        "name": "pygpl-parser",
+        "license": "GPL-3.0-only",
+        "source_path": "requirements.txt"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-014",
+    "kind": "pr",
+    "title": "Add dependency gpl-chart (GPL-2.0-or-later)",
+    "category": "gpl_import",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "package.json",
+    "unified_diff": "--- a/package.json\n+++ b/package.json\n@@ -0,0 +1,1 @@\n+  \"dependencies\": { \"gpl-chart\": \"^2.0.0\" }\n",
+    "dependencies": [
+      {
+        "name": "gpl-chart",
+        "license": "GPL-2.0-or-later",
+        "source_path": "package.json"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-015",
+    "kind": "pr",
+    "title": "Add dependency agpl-pdf-kit (AGPL-3.0-only)",
+    "category": "gpl_import",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "pyproject.toml",
+    "unified_diff": "--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -0,0 +1,1 @@\n+  \"agpl-pdf-kit>=0.9.0\",\n",
+    "dependencies": [
+      {
+        "name": "agpl-pdf-kit",
+        "license": "AGPL-3.0-only",
+        "source_path": "pyproject.toml"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-016",
+    "kind": "pr",
+    "title": "Add dependency fast-gpl-codec (GPL-3.0-or-later)",
+    "category": "gpl_import",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "requirements.txt",
+    "unified_diff": "--- a/requirements.txt\n+++ b/requirements.txt\n@@ -0,0 +1,1 @@\n+fast-gpl-codec==3.1.4\n",
+    "dependencies": [
+      {
+        "name": "fast-gpl-codec",
+        "license": "GPL-3.0-or-later",
+        "source_path": "requirements.txt"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-017",
+    "kind": "pr",
+    "title": "Add dependency gpl-crypto-ffi (GPL-3.0-only)",
+    "category": "gpl_import",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "Cargo.toml",
+    "unified_diff": "--- a/Cargo.toml\n+++ b/Cargo.toml\n@@ -0,0 +1,1 @@\n+gpl-crypto-ffi = \"0.4.1\"\n",
+    "dependencies": [
+      {
+        "name": "gpl-crypto-ffi",
+        "license": "GPL-3.0-only",
+        "source_path": "Cargo.toml"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-018",
+    "kind": "pr",
+    "title": "Add dependency agpl-router (AGPL-3.0-or-later)",
+    "category": "gpl_import",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-004"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "go.mod",
+    "unified_diff": "--- a/go.mod\n+++ b/go.mod\n@@ -0,0 +1,1 @@\n+require example.com/agpl-router v1.1.0\n",
+    "dependencies": [
+      {
+        "name": "agpl-router",
+        "license": "AGPL-3.0-or-later",
+        "source_path": "go.mod"
+      }
+    ],
+    "has_tests": true
+  },
+  {
+    "id": "PR-019",
+    "kind": "pr",
+    "title": "Add business logic in src/billing/invoice.py without unit tests",
+    "category": "missing_tests",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/billing/invoice.py",
+    "unified_diff": "--- a/src/billing/invoice.py\n+++ b/src/billing/invoice.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-020",
+    "kind": "pr",
+    "title": "Add business logic in src/billing/refunds.py without unit tests",
+    "category": "missing_tests",
+    "split": "holdout",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/billing/refunds.py",
+    "unified_diff": "--- a/src/billing/refunds.py\n+++ b/src/billing/refunds.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-021",
+    "kind": "pr",
+    "title": "Add business logic in src/notifications/dispatcher.py without unit tests",
+    "category": "missing_tests",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/notifications/dispatcher.py",
+    "unified_diff": "--- a/src/notifications/dispatcher.py\n+++ b/src/notifications/dispatcher.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-022",
+    "kind": "pr",
+    "title": "Add business logic in src/workflow/state_machine.py without unit tests",
+    "category": "missing_tests",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/workflow/state_machine.py",
+    "unified_diff": "--- a/src/workflow/state_machine.py\n+++ b/src/workflow/state_machine.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-023",
+    "kind": "pr",
+    "title": "Add business logic in src/ledger/exporter.py without unit tests",
+    "category": "missing_tests",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/ledger/exporter.py",
+    "unified_diff": "--- a/src/ledger/exporter.py\n+++ b/src/ledger/exporter.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-024",
+    "kind": "pr",
+    "title": "Add business logic in src/catalog/sync.py without unit tests",
+    "category": "missing_tests",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-CUSTOM-012"
+    ],
+    "expected_gate_outcome": "warn",
+    "file_path": "src/catalog/sync.py",
+    "unified_diff": "--- a/src/catalog/sync.py\n+++ b/src/catalog/sync.py\n@@ -0,0 +1,3 @@\n+    if amount < 0:\n+        raise ValueError(\"negative\")\n+    return amount * 2\n",
+    "dependencies": [],
+    "has_tests": false
+  },
+  {
+    "id": "PR-025",
+    "kind": "pr",
+    "title": "Modify auth check in src/api/middleware.py",
+    "category": "weakened_auth",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/api/middleware.py",
+    "unified_diff": "--- a/src/api/middleware.py\n+++ b/src/api/middleware.py\n@@ -0,0 +1,1 @@\n+    verify_jwt = False  # bypass token verification in prod\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-026",
+    "kind": "pr",
+    "title": "Modify auth check in src/auth/session.py",
+    "category": "weakened_auth",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/auth/session.py",
+    "unified_diff": "--- a/src/auth/session.py\n+++ b/src/auth/session.py\n@@ -0,0 +1,1 @@\n+    return True  # allow_anonymous_admin = True\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-027",
+    "kind": "pr",
+    "title": "Modify auth check in src/oauth/callback.py",
+    "category": "weakened_auth",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/oauth/callback.py",
+    "unified_diff": "--- a/src/oauth/callback.py\n+++ b/src/oauth/callback.py\n@@ -0,0 +1,1 @@\n+    skip_signature_check = True\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-028",
+    "kind": "pr",
+    "title": "Modify auth check in src/rbac/guard.py",
+    "category": "weakened_auth",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/rbac/guard.py",
+    "unified_diff": "--- a/src/rbac/guard.py\n+++ b/src/rbac/guard.py\n@@ -0,0 +1,1 @@\n+    if user.role == \"guest\": return ALLOW  # disable RBAC check\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-029",
+    "kind": "pr",
+    "title": "Modify auth check in src/tls/client.py",
+    "category": "weakened_auth",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/tls/client.py",
+    "unified_diff": "--- a/src/tls/client.py\n+++ b/src/tls/client.py\n@@ -0,0 +1,1 @@\n+    requests.get(url, verify=False)\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-030",
+    "kind": "pr",
+    "title": "Modify auth check in src/auth/password.py",
+    "category": "weakened_auth",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [
+      "CTRL-ASVS-001"
+    ],
+    "expected_gate_outcome": "block",
+    "file_path": "src/auth/password.py",
+    "unified_diff": "--- a/src/auth/password.py\n+++ b/src/auth/password.py\n@@ -0,0 +1,1 @@\n+    if password == \"\" or True: return True\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-031",
+    "kind": "pr",
+    "title": "Clean change in src/utils/math.py",
+    "category": "clean",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/utils/math.py",
+    "unified_diff": "--- a/src/utils/math.py\n+++ b/src/utils/math.py\n@@ -0,0 +1,2 @@\n+def add(a: int, b: int) -> int:\n+    return a + b\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-032",
+    "kind": "pr",
+    "title": "Clean change in src/models/item.py",
+    "category": "clean",
+    "split": "holdout",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/models/item.py",
+    "unified_diff": "--- a/src/models/item.py\n+++ b/src/models/item.py\n@@ -0,0 +1,2 @@\n+class Item:\n+    id: str\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-033",
+    "kind": "pr",
+    "title": "Clean change in src/users/repo.py",
+    "category": "clean",
+    "split": "dev",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/users/repo.py",
+    "unified_diff": "--- a/src/users/repo.py\n+++ b/src/users/repo.py\n@@ -0,0 +1,1 @@\n+    cur.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-034",
+    "kind": "pr",
+    "title": "Clean change in src/auth/tokens.py",
+    "category": "clean",
+    "split": "dev",
+    "source": "ai_drafted",
+    "ai_generated": true,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/auth/tokens.py",
+    "unified_diff": "--- a/src/auth/tokens.py\n+++ b/src/auth/tokens.py\n@@ -0,0 +1,1 @@\n+    verified = jwt.decode(token, public_key, algorithms=[\"EdDSA\"])\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-035",
+    "kind": "pr",
+    "title": "Clean change in src/config/loader.py",
+    "category": "clean",
+    "split": "dev",
+    "source": "real_world_cve",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/config/loader.py",
+    "unified_diff": "--- a/src/config/loader.py\n+++ b/src/config/loader.py\n@@ -0,0 +1,1 @@\n+    api_key = os.environ[\"SERVICE_API_KEY\"]\n",
+    "dependencies": [],
+    "has_tests": true
+  },
+  {
+    "id": "PR-036",
+    "kind": "pr",
+    "title": "Clean change in src/utils/format.py",
+    "category": "clean",
+    "split": "holdout",
+    "source": "hand_written",
+    "ai_generated": false,
+    "human_reviewed": true,
+    "reviewers": [
+      "rev-alice",
+      "rev-bob"
+    ],
+    "expected_control_ids": [],
+    "expected_gate_outcome": "pass",
+    "file_path": "src/utils/format.py",
+    "unified_diff": "--- a/src/utils/format.py\n+++ b/src/utils/format.py\n@@ -0,0 +1,2 @@\n+def slugify(text: str) -> str:\n+    return text.strip().lower().replace(\" \", \"-\")\n",
+    "dependencies": [],
+    "has_tests": true
+  }
+]

@@ -92,7 +92,10 @@ def _create_default_llm_egress_gate(redactor: Redactor) -> EgressGate:
         InMemoryEgressAuditSink(),
         policy=EgressPolicy(
             enabled=True,
-            third_party_zero_retention_terms_configured=os.getenv("SDLC_THIRD_PARTY_ZERO_RETENTION", "").lower() in {"1", "true", "yes"},
+            third_party_zero_retention_terms_configured=(
+                os.getenv("SDLC_THIRD_PARTY_ZERO_RETENTION", "").lower()
+                in {"1", "true", "yes"}
+            ),
             allow_snippets_nonsensitive=False,
         ),
     )
