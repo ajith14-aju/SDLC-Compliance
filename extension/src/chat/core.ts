@@ -579,6 +579,11 @@ export async function handleSdlcChatTurn(
               `- **SHA-256:** \`${verify.sha256}\`\n` +
               `- **Stages:** ${verify.verified_stages.join(", ")}\n`
           );
+          stream.button({
+            command: "council-sdlc.openEvidenceBundleWebview",
+            title: "Open Read-Only Audit Report",
+            arguments: [verify.bundle_id]
+          });
           return { command, usedLanguageModel: false, followups: [] };
         }
         stream.progress("Audit council: assembling and signing 7-stage evidence bundle");
@@ -588,6 +593,11 @@ export async function handleSdlcChatTurn(
             `- **SHA-256:** \`${bundle.sha256}\`\n` +
             `- **Stages:** ${String(bundle.stage_count)}\n`
         );
+        stream.button({
+          command: "council-sdlc.openEvidenceBundleWebview",
+          title: "Open Read-Only Audit Report",
+          arguments: [bundle.bundle_id]
+        });
         stream.button({
           command: "council-sdlc.verifyEvidenceBundle",
           title: "Verify Evidence Bundle",

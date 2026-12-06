@@ -17,6 +17,7 @@ from app.api.v1.models import (
     EgressPrepareResponse,
     EvidenceBundleCreateRequest,
     EvidenceBundleCreateResponse,
+    EvidenceBundleReportResponse,
     EvidenceBundleVerifyResponse,
     ExceptionApproveRequest,
     ExceptionCreateRequest,
@@ -378,6 +379,20 @@ def create_v1_router(
         """Verify SHA-256 integrity and Ed25519 signature of an evidence bundle."""
         del session
         return service.verify_evidence_bundle(bundle_id)
+
+    @router.get(
+        "/evidence/bundle/{bundle_id}/report",
+        response_model=EvidenceBundleReportResponse,
+        operation_id="getEvidenceBundleReport",
+        tags=["evidence"],
+    )
+    def get_evidence_bundle_report(
+        bundle_id: str,
+        session: AuthenticatedSession = Depends(authenticate),  # noqa: B008
+    ) -> EvidenceBundleReportResponse:
+        """Return the read-only signed audit compliance report for an evidence bundle."""
+        del session
+        return service.get_evidence_bundle_report(bundle_id)
 
     @router.get(
         "/principals/me",

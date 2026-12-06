@@ -412,6 +412,64 @@ class EvidenceBundleCreateResponse(BaseModel):
     created_at: datetime
 
 
+class AuditStageRecord(BaseModel):
+    """Per-stage compliance summary captured in a signed evidence bundle."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    stage: str
+    status: Literal["pass", "warn", "block", "info"]
+    findings_count: int = Field(ge=0)
+    summary: str
+
+
+class AuditBlackboardEntry(BaseModel):
+    """Immutable council or scanner log entry recorded on the governance blackboard."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    entry_id: str
+    stage: str
+    source: str
+    summary: str
+    timestamp: datetime
+
+
+class AuditEgressEvent(BaseModel):
+    """Privacy egress gate decision recorded for independent audit verification."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    request_id: str
+    consumer: str
+    allowed: bool
+    reason_code: str
+    timestamp: datetime
+
+
+class EvidenceBundleReportResponse(BaseModel):
+    """Read-only, cryptographically signed audit report for independent verification."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    bundle_id: str
+    engagement_id: str
+    release: str | None = None
+    mode: ApiRunMode
+    authority: ApiAuthority
+    decision: GoNoGoDecision
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    signature: str
+    public_key_b64: str
+    canonical_json: str
+    stages: tuple[AuditStageRecord, ...]
+    findings: tuple[DiagnosticFinding, ...]
+    exceptions: tuple[ExceptionItem, ...]
+    blackboard_log: tuple[AuditBlackboardEntry, ...]
+    egress_audit_log: tuple[AuditEgressEvent, ...]
+    created_at: datetime
+
+
 class EvidenceBundleVerifyResponse(BaseModel):
     """Cryptographic and stage-completeness verification result for an evidence bundle."""
 

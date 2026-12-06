@@ -51,11 +51,13 @@ export class SdlcWebviewManager {
     }
   }
 
-  open(kind: WebviewKind): void {
+  open(kind: WebviewKind, options?: { readonly bundleId?: string }): void {
     const titles: Record<WebviewKind, string> = {
       goNoGo: UI_STRINGS.webviews.goNoGoTitle,
       traceability: UI_STRINGS.webviews.traceabilityTitle,
-      evidenceBundle: UI_STRINGS.webviews.evidenceBundleTitle,
+      evidenceBundle: options?.bundleId
+        ? `Audit Compliance Report (${options.bundleId})`
+        : UI_STRINGS.webviews.evidenceBundleTitle,
       catalogBrowser: UI_STRINGS.webviews.catalogBrowserTitle
     };
     const panel = vscode.window.createWebviewPanel(
@@ -67,7 +69,7 @@ export class SdlcWebviewManager {
         localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview")]
       }
     );
-    this.bindPanel(panel, kind, () => this.loadPayload(kind));
+    this.bindPanel(panel, kind, () => this.loadPayload(kind, options));
   }
 
   private bindPanel(
@@ -144,7 +146,10 @@ export class SdlcWebviewManager {
     );
   }
 
-  private async loadPayload(kind: WebviewKind): Promise<WebviewStatePayload> {
+  private async loadPayload(
+    kind: WebviewKind,
+    options?: { readonly bundleId?: string }
+  ): Promise<WebviewStatePayload> {
     const settings = readSdlcSettings();
     const auth = await this.authService.resolveAuth(settings);
     switch (kind) {
@@ -171,8 +176,27 @@ export class SdlcWebviewManager {
         return { kind: "traceability", rows };
       }
       case "evidenceBundle": {
-        const bundle = await this.engineService.createEvidenceBundle(settings, auth, "eng-ide", "current");
-        return { kind: "evidenceBundle", bundle };
+        const bundleId =
+          options?.bundleId ??
+          (await this.engineService.createEvidenceBundle(settings, auth, "eng-ide", "current"))
+            .bundle_id;
+        const [report, verification] = await Promise.all([
+          this.engineService.getEvidenceBundleReport(settings, auth, bundleId),
+          this.engineService.verifyEvidenceBundle(settings, auth, bundleId)
+        ]);
+        return {
+          kind: "evidenceBundle",
+          bundle: {
+            bundle_id: report.bundle_id,
+            engagement_id: report.engagement_id,
+            sha256: report.sha256,
+            signature: report.signature,
+            stage_count: report.stages.length,
+            created_at: report.created_at
+          },
+          report,
+          verification
+        };
       }
       case "catalogBrowser": {
         const gate = await this.engineService.getGateStatus(settings, auth, "main");

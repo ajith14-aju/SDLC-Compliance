@@ -38,6 +38,7 @@ export type GoNoGoReportResponse = components["schemas"]["GoNoGoReportResponse"]
 export type ExceptionItem = components["schemas"]["ExceptionItem"];
 export type ExceptionCreateRequest = components["schemas"]["ExceptionCreateRequest"];
 export type EvidenceBundleCreateResponse = components["schemas"]["EvidenceBundleCreateResponse"];
+export type EvidenceBundleReportResponse = components["schemas"]["EvidenceBundleReportResponse"];
 export type EvidenceBundleVerifyResponse = components["schemas"]["EvidenceBundleVerifyResponse"];
 export type EgressPolicyResponse = components["schemas"]["EgressPolicyResponse"];
 
@@ -231,6 +232,18 @@ export class TypedEngineService {
       }
     });
     return unwrap(res, "Failed to create evidence bundle");
+  }
+
+  async getEvidenceBundleReport(
+    settings: SdlcExtensionSettings,
+    auth: ResolvedAuthContext,
+    bundleId: string
+  ): Promise<EvidenceBundleReportResponse> {
+    const client = createGovernanceApiClient(buildClientOptions(settings, auth));
+    const res = await client.GET("/v1/evidence/bundle/{bundle_id}/report", {
+      params: { path: { bundle_id: bundleId } }
+    });
+    return unwrap(res, "Failed to fetch evidence bundle audit report");
   }
 
   async verifyEvidenceBundle(

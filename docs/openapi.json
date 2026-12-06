@@ -2814,6 +2814,149 @@
         }
       }
     },
+    "/v1/evidence/bundle/{bundle_id}/report": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Get Evidence Bundle Report",
+        "description": "Return the read-only signed audit compliance report for an evidence bundle.",
+        "operationId": "getEvidenceBundleReport",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bundle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bundle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceBundleReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/v1/principals/me": {
       "get": {
         "tags": [
@@ -3689,6 +3832,115 @@
   },
   "components": {
     "schemas": {
+      "AuditBlackboardEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "title": "Entry Id"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_id",
+          "stage",
+          "source",
+          "summary",
+          "timestamp"
+        ],
+        "title": "AuditBlackboardEntry",
+        "description": "Immutable council or scanner log entry recorded on the governance blackboard."
+      },
+      "AuditEgressEvent": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "consumer": {
+            "type": "string",
+            "title": "Consumer"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "consumer",
+          "allowed",
+          "reason_code",
+          "timestamp"
+        ],
+        "title": "AuditEgressEvent",
+        "description": "Privacy egress gate decision recorded for independent audit verification."
+      },
+      "AuditStageRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "block",
+              "info"
+            ],
+            "title": "Status"
+          },
+          "findings_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Findings Count"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "status",
+          "findings_count",
+          "summary"
+        ],
+        "title": "AuditStageRecord",
+        "description": "Per-stage compliance summary captured in a signed evidence bundle."
+      },
       "CapabilitiesResponse": {
         "properties": {
           "mode": {
@@ -4346,6 +4598,134 @@
         ],
         "title": "EvidenceBundleCreateResponse",
         "description": "Signed evidence bundle receipt."
+      },
+      "EvidenceBundleReportResponse": {
+        "properties": {
+          "bundle_id": {
+            "type": "string",
+            "title": "Bundle Id"
+          },
+          "engagement_id": {
+            "type": "string",
+            "title": "Engagement Id"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "ci",
+              "server",
+              "model_b"
+            ],
+            "title": "Mode"
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "authoritative"
+            ],
+            "title": "Authority"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "go",
+              "no_go",
+              "conditional"
+            ],
+            "title": "Decision"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "public_key_b64": {
+            "type": "string",
+            "title": "Public Key B64"
+          },
+          "canonical_json": {
+            "type": "string",
+            "title": "Canonical Json"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/AuditStageRecord"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/ExceptionItem"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          },
+          "blackboard_log": {
+            "items": {
+              "$ref": "#/components/schemas/AuditBlackboardEntry"
+            },
+            "type": "array",
+            "title": "Blackboard Log"
+          },
+          "egress_audit_log": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEgressEvent"
+            },
+            "type": "array",
+            "title": "Egress Audit Log"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bundle_id",
+          "engagement_id",
+          "mode",
+          "authority",
+          "decision",
+          "sha256",
+          "signature",
+          "public_key_b64",
+          "canonical_json",
+          "stages",
+          "findings",
+          "exceptions",
+          "blackboard_log",
+          "egress_audit_log",
+          "created_at"
+        ],
+        "title": "EvidenceBundleReportResponse",
+        "description": "Read-only, cryptographically signed audit report for independent verification."
       },
       "EvidenceBundleVerifyResponse": {
         "properties": {

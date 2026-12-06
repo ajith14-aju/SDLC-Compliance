@@ -368,6 +368,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/evidence/bundle/{bundle_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evidence Bundle Report
+         * @description Return the read-only signed audit compliance report for an evidence bundle.
+         */
+        get: operations["getEvidenceBundleReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/principals/me": {
         parameters: {
             query?: never;
@@ -492,6 +512,61 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AuditBlackboardEntry
+         * @description Immutable council or scanner log entry recorded on the governance blackboard.
+         */
+        AuditBlackboardEntry: {
+            /** Entry Id */
+            entry_id: string;
+            /** Stage */
+            stage: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+        };
+        /**
+         * AuditEgressEvent
+         * @description Privacy egress gate decision recorded for independent audit verification.
+         */
+        AuditEgressEvent: {
+            /** Request Id */
+            request_id: string;
+            /** Consumer */
+            consumer: string;
+            /** Allowed */
+            allowed: boolean;
+            /** Reason Code */
+            reason_code: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+        };
+        /**
+         * AuditStageRecord
+         * @description Per-stage compliance summary captured in a signed evidence bundle.
+         */
+        AuditStageRecord: {
+            /** Stage */
+            stage: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "warn" | "block" | "info";
+            /** Findings Count */
+            findings_count: number;
+            /** Summary */
+            summary: string;
+        };
         /**
          * CapabilitiesResponse
          * @description Runtime capabilities advertised to the IDE client.
@@ -780,6 +855,56 @@ export interface components {
             signature: string;
             /** Stage Count */
             stage_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * EvidenceBundleReportResponse
+         * @description Read-only, cryptographically signed audit report for independent verification.
+         */
+        EvidenceBundleReportResponse: {
+            /** Bundle Id */
+            bundle_id: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Release */
+            release?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "ci" | "server" | "model_b";
+            /**
+             * Authority
+             * @enum {string}
+             */
+            authority: "advisory" | "authoritative";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "go" | "no_go" | "conditional";
+            /** Sha256 */
+            sha256: string;
+            /** Signature */
+            signature: string;
+            /** Public Key B64 */
+            public_key_b64: string;
+            /** Canonical Json */
+            canonical_json: string;
+            /** Stages */
+            stages: components["schemas"]["AuditStageRecord"][];
+            /** Findings */
+            findings: components["schemas"]["DiagnosticFinding"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["ExceptionItem"][];
+            /** Blackboard Log */
+            blackboard_log: components["schemas"]["AuditBlackboardEntry"][];
+            /** Egress Audit Log */
+            egress_audit_log: components["schemas"]["AuditEgressEvent"][];
             /**
              * Created At
              * Format: date-time
@@ -3230,6 +3355,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceBundleVerifyResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getEvidenceBundleReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bundle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceBundleReportResponse"];
                 };
             };
             /** @description Bad Request */

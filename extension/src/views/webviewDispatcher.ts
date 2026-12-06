@@ -28,7 +28,10 @@ export async function dispatchWebviewMessage(
       onReady?.();
       return true;
     case "exportMarkdown":
-      await deps.exportTextFile("go-no-go-report.md", msg.content);
+      await deps.exportTextFile(msg.fileName ?? "go-no-go-report.md", msg.content);
+      return true;
+    case "exportJson":
+      await deps.exportTextFile(msg.fileName ?? "evidence-bundle.signed.json", msg.content);
       return true;
     case "exportCsv":
       await deps.exportTextFile("traceability-matrix.csv", msg.content);

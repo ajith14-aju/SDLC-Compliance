@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 import rfc8785
 from cryptography.hazmat.primitives import serialization
@@ -32,6 +33,9 @@ from app.api.v1.errors import ProblemException
 from app.api.v1.models import (
     ApiAuthority,
     ApiRunMode,
+    AuditBlackboardEntry,
+    AuditEgressEvent,
+    AuditStageRecord,
     CapabilitiesResponse,
     CouncilProgressEvent,
     DiagnosticFinding,
@@ -42,6 +46,7 @@ from app.api.v1.models import (
     EgressPrepareResponse,
     EvidenceBundleCreateRequest,
     EvidenceBundleCreateResponse,
+    EvidenceBundleReportResponse,
     EvidenceBundleVerifyResponse,
     ExceptionApproveRequest,
     ExceptionCreateRequest,
@@ -255,10 +260,20 @@ def _paginate[T](items: Sequence[T], limit: int, offset: int) -> tuple[tuple[T, 
 class _StoredBundle:
     bundle_id: str
     engagement_id: str
+    release: str | None
+    mode: ApiRunMode
+    authority: ApiAuthority
+    decision: GoNoGoDecision
     canonical_bytes: bytes
     sha256: str
     signature: str
+    public_key_b64: str
     stages: tuple[str, ...]
+    stage_records: tuple[AuditStageRecord, ...]
+    findings: tuple[DiagnosticFinding, ...]
+    exceptions: tuple[ExceptionItem, ...]
+    blackboard_log: tuple[AuditBlackboardEntry, ...]
+    egress_audit_log: tuple[AuditEgressEvent, ...]
     created_at: datetime
 
 
@@ -346,6 +361,7 @@ class DefaultEngineApiService:
         self._exceptions: dict[str, ExceptionItem] = {}
         self._bundles: dict[str, _StoredBundle] = {}
         self._jobs: dict[str, _WorkspaceJob] = {}
+        self._blackboard_log: list[AuditBlackboardEntry] = []
         self._notifications: dict[str, NotificationItem] = {}
         self._seed_initial_state()
 
@@ -764,6 +780,15 @@ class DefaultEngineApiService:
             job.include_paths,
         )
         job.findings = list(sweep_findings)
+        self._record_blackboard(
+            stage="scans",
+            source="workspace-scanner",
+            summary=(
+                f"Deterministic sweep of ref {job.ref}: scanned {files_scanned} files, "
+                f"recorded {len(sweep_findings)} findings"
+                + (" (capped at scan limit)." if truncated else ".")
+            ),
+        )
 
         for finding in sweep_findings[:50]:
             finding_event = CouncilProgressEvent(
@@ -868,6 +893,11 @@ class DefaultEngineApiService:
                             f"Council {council!r} completed deterministic checks; "
                             "LLM summary unavailable (invalid structured result)."
                         )
+            self._record_blackboard(
+                stage=council,
+                source=f"council:{council}",
+                summary=message,
+            )
             progress = CouncilProgressEvent(
                 event="council.progress",
                 job_id=job.job_id,
@@ -1263,6 +1293,110 @@ class DefaultEngineApiService:
             signature=signature,
         )
 
+    def _record_blackboard(self, *, stage: str, source: str, summary: str) -> None:
+        self._blackboard_log.append(
+            AuditBlackboardEntry(
+                entry_id=f"bb-{uuid.uuid4().hex[:10]}",
+                stage=stage,
+                source=source,
+                summary=summary,
+                timestamp=self._now(),
+            )
+        )
+        if len(self._blackboard_log) > 200:
+            self._blackboard_log = self._blackboard_log[-200:]
+
+    def _collect_egress_audit_events(self, fallback_ts: datetime) -> tuple[AuditEgressEvent, ...]:
+        raw_records: Sequence[object] = (
+            getattr(self._egress_audit_sink, "records", None)
+            or getattr(self._egress_audit_sink, "events", None)
+            or getattr(self._egress_audit_sink, "entries", None)
+            or ()
+        )
+        events: list[AuditEgressEvent] = []
+        for idx, rec in enumerate(raw_records):
+            ts_val = getattr(rec, "timestamp", None)
+            ts = ts_val if isinstance(ts_val, datetime) else fallback_ts
+            events.append(
+                AuditEgressEvent(
+                    request_id=str(getattr(rec, "request_id", f"egress-{idx + 1}")),
+                    consumer=str(getattr(rec, "consumer", "unknown")),
+                    allowed=bool(getattr(rec, "allowed", False)),
+                    reason_code=str(getattr(rec, "reason_code", "RECORDED")),
+                    timestamp=ts,
+                )
+            )
+        return tuple(events)
+
+    def _build_stage_records(
+        self,
+        findings: Sequence[DiagnosticFinding],
+        exceptions: Sequence[ExceptionItem],
+        go_no_go: GoNoGoReportResponse,
+    ) -> tuple[AuditStageRecord, ...]:
+        stage_map: dict[str, set[str]] = {
+            "requirements": {"requirements"},
+            "design": {"design"},
+            "code": {"development", "code", "review"},
+            "tests": {"testing", "tests"},
+            "scans": {"security", "scans", "ci_cd"},
+        }
+        records: list[AuditStageRecord] = []
+        for stage_name in ("requirements", "design", "code", "tests", "scans"):
+            matched = [f for f in findings if f.stage in stage_map[stage_name]]
+            open_items = [f for f in matched if f.status == "open"]
+            if any(f.gate_action == "Block" for f in open_items):
+                status: Literal["pass", "warn", "block", "info"] = "block"
+            elif any(
+                f.gate_action == "Warn" or f.severity in {"error", "warning"}
+                for f in open_items
+            ):
+                status = "warn"
+            elif open_items:
+                status = "info"
+            else:
+                status = "pass"
+            summary = (
+                f"{len(open_items)} open finding(s) recorded."
+                if open_items
+                else "No open findings recorded."
+            )
+            records.append(
+                AuditStageRecord(
+                    stage=stage_name,
+                    status=status,
+                    findings_count=len(matched),
+                    summary=summary,
+                )
+            )
+
+        pending_exc = [e for e in exceptions if e.status == "pending"]
+        approved_exc = [e for e in exceptions if e.status == "approved"]
+        records.append(
+            AuditStageRecord(
+                stage="approvals",
+                status="warn" if pending_exc else "pass",
+                findings_count=len(pending_exc),
+                summary=(
+                    f"{len(approved_exc)} approved, {len(pending_exc)} pending exception(s)."
+                ),
+            )
+        )
+
+        decision_lower = str(go_no_go.decision).lower()
+        release_status: Literal["pass", "warn", "block", "info"] = (
+            "pass" if decision_lower == "go" else "block"
+        )
+        records.append(
+            AuditStageRecord(
+                stage="release",
+                status=release_status,
+                findings_count=len(go_no_go.findings),
+                summary=go_no_go.summary,
+            )
+        )
+        return tuple(records)
+
     def create_evidence_bundle(
         self,
         request: EvidenceBundleCreateRequest,
@@ -1278,11 +1412,54 @@ class DefaultEngineApiService:
             "approvals",
             "release",
         )
+        release_label = request.release or "current"
+        go_no_go = self.get_go_no_go_report(release_label)
+        findings = tuple(
+            sorted(
+                self._findings.values(),
+                key=lambda item: (
+                    0 if item.severity == "error" else 1 if item.severity == "warning" else 2,
+                    item.file or "",
+                    item.id,
+                ),
+            )
+        )
+        exceptions = tuple(self._exceptions.values())
+        stage_records = self._build_stage_records(findings, exceptions, go_no_go)
+        blackboard_entries = (
+            tuple(self._blackboard_log)
+            if self._blackboard_log
+            else (
+                AuditBlackboardEntry(
+                    entry_id=f"bb-{uuid.uuid4().hex[:10]}",
+                    stage="audit",
+                    source="engine-snapshot",
+                    summary=(
+                        f"Captured governance snapshot ({len(findings)} findings, "
+                        f"{len(exceptions)} exceptions). Run @sdlc /analyze-codebase to "
+                        "append full repository council logs."
+                    ),
+                    timestamp=now,
+                ),
+            )
+        )
+        egress_events = self._collect_egress_audit_events(now)
+        public_key_b64 = base64.b64encode(self._signer.public_key).decode("ascii")
+
         manifest = {
             "bundle_id": bundle_id,
             "engagement_id": request.engagement_id,
             "release": request.release,
+            "mode": self._mode,
+            "authority": self._authority,
+            "decision": go_no_go.decision,
             "stages": list(stages),
+            "stage_records": [r.model_dump(mode="json") for r in stage_records],
+            "findings": [f.model_dump(mode="json") for f in findings],
+            "exceptions": [e.model_dump(mode="json") for e in exceptions],
+            "blackboard_log": [b.model_dump(mode="json") for b in blackboard_entries],
+            "egress_audit_log": [g.model_dump(mode="json") for g in egress_events],
+            "public_key_b64": public_key_b64,
             "created_at": now.isoformat(),
         }
         canonical = rfc8785.dumps(manifest)
@@ -1291,10 +1468,20 @@ class DefaultEngineApiService:
         self._bundles[bundle_id] = _StoredBundle(
             bundle_id=bundle_id,
             engagement_id=request.engagement_id,
+            release=request.release,
+            mode=self._mode,
+            authority=self._authority,
+            decision=go_no_go.decision,
             canonical_bytes=canonical,
             sha256=digest,
             signature=sig,
+            public_key_b64=public_key_b64,
             stages=stages,
+            stage_records=stage_records,
+            findings=findings,
+            exceptions=exceptions,
+            blackboard_log=blackboard_entries,
+            egress_audit_log=egress_events,
             created_at=now,
         )
         return EvidenceBundleCreateResponse(
@@ -1304,6 +1491,35 @@ class DefaultEngineApiService:
             signature=sig,
             stage_count=len(stages),
             created_at=now,
+        )
+
+    def get_evidence_bundle_report(self, bundle_id: str) -> EvidenceBundleReportResponse:
+        bundle = self._bundles.get(bundle_id)
+        if bundle is None:
+            raise ProblemException(
+                status_code=404,
+                title="Evidence Bundle Not Found",
+                detail=f"Evidence bundle {bundle_id!r} was not found.",
+                problem_type="https://sdlc.dev/problems/bundle-not-found",
+                code="BUNDLE_NOT_FOUND",
+            )
+        return EvidenceBundleReportResponse(
+            bundle_id=bundle.bundle_id,
+            engagement_id=bundle.engagement_id,
+            release=bundle.release,
+            mode=bundle.mode,
+            authority=bundle.authority,
+            decision=bundle.decision,
+            sha256=bundle.sha256,
+            signature=bundle.signature,
+            public_key_b64=bundle.public_key_b64,
+            canonical_json=bundle.canonical_bytes.decode("utf-8"),
+            stages=bundle.stage_records,
+            findings=bundle.findings,
+            exceptions=bundle.exceptions,
+            blackboard_log=bundle.blackboard_log,
+            egress_audit_log=bundle.egress_audit_log,
+            created_at=bundle.created_at,
         )
 
     def verify_evidence_bundle(self, bundle_id: str) -> EvidenceBundleVerifyResponse:

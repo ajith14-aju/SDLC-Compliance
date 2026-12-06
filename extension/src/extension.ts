@@ -223,9 +223,16 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.commands.registerCommand("council-sdlc.openTraceabilityWebview", () => {
         webviewManager.open("traceability");
       }),
-      vscode.commands.registerCommand("council-sdlc.openEvidenceBundleWebview", () => {
-        webviewManager.open("evidenceBundle");
-      }),
+      vscode.commands.registerCommand(
+        "council-sdlc.openEvidenceBundleWebview",
+        (bundleId?: unknown) => {
+          const id =
+            typeof bundleId === "string" && bundleId.trim().length > 0
+              ? bundleId.trim()
+              : undefined;
+          webviewManager.open("evidenceBundle", id ? { bundleId: id } : undefined);
+        }
+      ),
       vscode.commands.registerCommand("council-sdlc.openCatalogBrowserWebview", () => {
         webviewManager.open("catalogBrowser");
       }),

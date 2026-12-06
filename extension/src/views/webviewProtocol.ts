@@ -28,6 +28,7 @@ export type WebviewStatePayload =
   | {
       readonly kind: "evidenceBundle";
       readonly bundle: components["schemas"]["EvidenceBundleCreateResponse"];
+      readonly report?: components["schemas"]["EvidenceBundleReportResponse"];
       readonly verification?: components["schemas"]["EvidenceBundleVerifyResponse"];
     }
   | {
@@ -38,7 +39,8 @@ export type WebviewStatePayload =
 
 export type WebviewToExtensionMessage =
   | { readonly type: "ready" }
-  | { readonly type: "exportMarkdown"; readonly content: string }
+  | { readonly type: "exportMarkdown"; readonly content: string; readonly fileName?: string }
+  | { readonly type: "exportJson"; readonly content: string; readonly fileName?: string }
   | { readonly type: "exportCsv"; readonly content: string }
   | { readonly type: "exportPdf"; readonly htmlTitle: string }
   | { readonly type: "verifyEvidenceBundle"; readonly bundleId: string }
@@ -62,7 +64,23 @@ export function parseWebviewMessage(raw: unknown): WebviewToExtensionMessage | u
       return { type: "ready" };
     case "exportMarkdown":
       return typeof obj.content === "string"
-        ? { type: "exportMarkdown", content: obj.content }
+        ? {
+            type: "exportMarkdown",
+            content: obj.content,
+            ...(typeof obj.fileName === "string" && obj.fileName.length > 0
+              ? { fileName: obj.fileName }
+              : {})
+          }
+        : undefined;
+    case "exportJson":
+      return typeof obj.content === "string"
+        ? {
+            type: "exportJson",
+            content: obj.content,
+            ...(typeof obj.fileName === "string" && obj.fileName.length > 0
+              ? { fileName: obj.fileName }
+              : {})
+          }
         : undefined;
     case "exportCsv":
       return typeof obj.content === "string"
@@ -160,6 +178,37 @@ export function buildWebviewHtml(params: {
       border: none;
       font-weight: bold;
       cursor: pointer;
+    }
+    .readonly-banner {
+      display: inline-block;
+      font-size: 0.85em;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--vscode-panel-border);
+      background: var(--vscode-badge-background);
+      color: var(--vscode-badge-foreground);
+      margin-bottom: 8px;
+    }
+    .mono-wrap {
+      word-break: break-all;
+      font-family: var(--vscode-editor-font-family);
+      font-size: 0.9em;
+    }
+    .status-pass { font-weight: 600; color: var(--vscode-testing-iconPassed, #388a34); }
+    .status-warn { font-weight: 600; color: var(--vscode-editorWarning-foreground, #cca700); }
+    .status-block { font-weight: 600; color: var(--vscode-editorError-foreground, #f14c4c); }
+    .status-info { font-weight: 600; color: var(--vscode-editorInfo-foreground, #3794ff); }
+    pre.canonical-json {
+      max-height: 280px;
+      overflow: auto;
+      padding: 10px;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-size: 0.85em;
     }
     body.vscode-high-contrast .card,
     @media (forced-colors: active) {
