@@ -408,7 +408,7 @@ export async function handleSdlcChatTurn(
           usedLanguageModel: false,
           followups: [
             { label: "Validate Requirements & Assign IDs", prompt: "", command: "requirements" },
-            { label: "Add Custom Rule", prompt: "No print statements | print\( | Avoid debug print() in production", command: "addNewRule" }
+            { label: "Add Custom Rule", prompt: "No print statements | print\\( | Avoid debug print() in production", command: "addNewRule" }
           ]
         };
       }
@@ -471,7 +471,7 @@ export async function handleSdlcChatTurn(
         const trimmedPrompt = ctx.prompt.trim();
         const explainMatch = /^explain\s+(.+)$/i.exec(trimmedPrompt);
         const isProjectValidate =
-          Boolean(deps.engine.validateProjectRequirements) &&
+          deps.engine.validateProjectRequirements !== undefined &&
           !ctx.selectionText &&
           (trimmedPrompt.length === 0 ||
             explainMatch !== null ||
