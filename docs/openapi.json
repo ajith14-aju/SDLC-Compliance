@@ -2957,6 +2957,432 @@
         }
       }
     },
+    "/v1/project/init": {
+      "post": {
+        "tags": [
+          "requirements"
+        ],
+        "summary": "Init Project Governance Route",
+        "description": "Scaffold ProjectDescription, ProjectObjective, Requirements, and custom rules.",
+        "operationId": "initProjectGovernance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectInitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/project/rules": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "Add Project Custom Rule Route",
+        "description": "Save a custom compliance rule and immediately validate the codebase against it.",
+        "operationId": "addProjectCustomRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomComplianceRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddCustomRuleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/project/requirements/validate": {
+      "post": {
+        "tags": [
+          "requirements"
+        ],
+        "summary": "Validate Project Requirements Route",
+        "description": "Assign OBJ/REQ IDs, verify alignment & drift, and check design-stage coverage.",
+        "operationId": "validateProjectRequirements",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRequirementsValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRequirementsValidateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/principals/me": {
       "get": {
         "tags": [
@@ -3832,6 +4258,40 @@
   },
   "components": {
     "schemas": {
+      "AddCustomRuleResponse": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "files_scanned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Files Scanned"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_id",
+          "title",
+          "files_scanned",
+          "findings"
+        ],
+        "title": "AddCustomRuleResponse",
+        "description": "Result of adding a custom rule and validating the codebase against it."
+      },
       "AuditBlackboardEntry": {
         "properties": {
           "entry_id": {
@@ -4002,6 +4462,89 @@
         ],
         "title": "CapabilitiesResponse",
         "description": "Runtime capabilities advertised to the IDE client."
+      },
+      "CustomComplianceRuleInput": {
+        "properties": {
+          "workspace_root": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Root"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Pattern"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "title": "Severity",
+            "default": "warning"
+          },
+          "gate_action": {
+            "type": "string",
+            "enum": [
+              "Block",
+              "Warn",
+              "Info"
+            ],
+            "title": "Gate Action",
+            "default": "Warn"
+          },
+          "stage": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Stage",
+            "default": "security"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 2,
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "pattern",
+          "message"
+        ],
+        "title": "CustomComplianceRuleInput",
+        "description": "Custom project-level compliance rule definition."
       },
       "DiagnosticFinding": {
         "properties": {
@@ -5785,6 +6328,209 @@
         ],
         "title": "ProblemDetails",
         "description": "RFC 9457 problem+json error response contract."
+      },
+      "ProjectInitRequest": {
+        "properties": {
+          "workspace_root": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Root"
+          },
+          "project_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Project Name",
+            "default": "New Project"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "custom_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomComplianceRuleInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectInitRequest",
+        "description": "Request to scaffold the 3 SDLC governance docs and optional custom rule."
+      },
+      "ProjectInitResponse": {
+        "properties": {
+          "created_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Created Files"
+          },
+          "custom_rules_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Custom Rules Count"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "created_files",
+          "custom_rules_count",
+          "message"
+        ],
+        "title": "ProjectInitResponse",
+        "description": "Result of scaffolding project governance files."
+      },
+      "ProjectRequirementsValidateRequest": {
+        "properties": {
+          "workspace_root": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Root"
+          },
+          "explain_target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explain Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectRequirementsValidateRequest",
+        "description": "Request to validate Description -> OBJ -> REQ alignment and drift."
+      },
+      "ProjectRequirementsValidateResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "ci",
+              "server",
+              "model_b"
+            ],
+            "title": "Mode"
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "authoritative"
+            ],
+            "title": "Authority"
+          },
+          "objectives_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Objectives Count"
+          },
+          "requirements_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Requirements Count"
+          },
+          "added_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added Requirements"
+          },
+          "removed_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed Requirements"
+          },
+          "unaddressed_in_design": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unaddressed In Design"
+          },
+          "stale_in_design": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stale In Design"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "authority",
+          "objectives_count",
+          "requirements_count",
+          "added_requirements",
+          "removed_requirements",
+          "unaddressed_in_design",
+          "stale_in_design",
+          "findings"
+        ],
+        "title": "ProjectRequirementsValidateResponse",
+        "description": "Validation result for project objectives, requirements, drift, and design coverage."
       },
       "RequirementAnalyzeRequest": {
         "properties": {

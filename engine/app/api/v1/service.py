@@ -31,6 +31,7 @@ from app.api.v1.auth import (
 )
 from app.api.v1.errors import ProblemException
 from app.api.v1.models import (
+    AddCustomRuleResponse,
     ApiAuthority,
     ApiRunMode,
     AuditBlackboardEntry,
@@ -38,6 +39,7 @@ from app.api.v1.models import (
     AuditStageRecord,
     CapabilitiesResponse,
     CouncilProgressEvent,
+    CustomComplianceRuleInput,
     DiagnosticFinding,
     DiagnosticPosition,
     DiagnosticRange,
@@ -68,6 +70,10 @@ from app.api.v1.models import (
     NotificationsListResponse,
     PageMeta,
     PrincipalProfileResponse,
+    ProjectInitRequest,
+    ProjectInitResponse,
+    ProjectRequirementsValidateRequest,
+    ProjectRequirementsValidateResponse,
     RequirementAnalyzeRequest,
     RequirementAnalyzeResponse,
     RequirementDetail,
@@ -121,6 +127,14 @@ from app.orchestrator.trust_feedback import (
     FeedbackRecord,
     TrustFeedbackStore,
     UnknownTrustFinding,
+)
+from app.scanners.project_governance import (
+    CustomRule,
+    add_custom_rule,
+    evaluate_custom_rules_on_text,
+    init_project_governance,
+    load_custom_rules,
+    validate_project_requirements,
 )
 from app.scanners.workspace import collect_workspace_files
 
@@ -722,13 +736,16 @@ class DefaultEngineApiService:
         return findings
 
     def _run_codebase_sweep(
-        self, include_paths: tuple[str, ...]
+        self,
+        include_paths: tuple[str, ...],
+        rules_root: Path | None = None,
     ) -> tuple[int, bool, list[DiagnosticFinding]]:
         collection = collect_workspace_files(
             self._workspace_root,
             include_paths,
             allow_external_local_roots=(self._mode == "local"),
         )
+        custom_rules = load_custom_rules(rules_root or self._workspace_root)
         all_findings: list[DiagnosticFinding] = []
         scanned_paths: set[str] = set()
         for source_file in collection.files:
@@ -736,6 +753,14 @@ class DefaultEngineApiService:
             all_findings.extend(
                 self._scan_text_findings(source_file.relative_path, source_file.content)
             )
+            if custom_rules:
+                all_findings.extend(
+                    evaluate_custom_rules_on_text(
+                        custom_rules,
+                        source_file.relative_path,
+                        source_file.content,
+                    )
+                )
 
         if scanned_paths:
             self._findings.pop("fnd-seed-001", None)
@@ -1550,6 +1575,234 @@ class DefaultEngineApiService:
             verified_stages=bundle.stages,
             errors=tuple(errors),
             verified_at=self._now(),
+        )
+
+    def _resolve_project_root(self, requested_root: str | None) -> Path:
+        if requested_root and requested_root.strip():
+            candidate = Path(requested_root.strip()).expanduser()
+            if self._mode == "local" and candidate.exists() and candidate.is_dir():
+                return candidate.resolve()
+        return self._workspace_root
+
+    def _run_semantic_alignment_check(
+        self,
+        target_root: Path,
+        summary_objs: Sequence[object],
+        summary_reqs: Sequence[object],
+    ) -> list[DiagnosticFinding]:
+        if self._llm_gateway is None or (not summary_objs and not summary_reqs):
+            return []
+        desc_path = target_root / "docs" / "sdlc" / "ProjectDescription.md"
+        if not desc_path.exists():
+            return []
+        desc_text = desc_path.read_text(encoding="utf-8", errors="ignore").strip()[:1500]
+        if not desc_text:
+            return []
+
+        obj_lines = "\n".join(
+            f"- {getattr(o, 'obj_id', '')}: {getattr(o, 'text', '')}" for o in summary_objs[:20]
+        )
+        req_lines = "\n".join(
+            f"- {getattr(r, 'req_id', '')} ({getattr(r, 'parent_obj_id', 'NONE')}): "
+            f"{getattr(r, 'text', '')}"
+            for r in summary_reqs[:30]
+        )
+
+        class _SemanticIssue(BaseModel):
+            model_config = ConfigDict(extra="ignore")
+            item_id: str
+            reason: str
+            severity: Literal["error", "warning"] = "error"
+
+        class _SemanticAlignmentReport(BaseModel):
+            model_config = ConfigDict(extra="ignore")
+            issues: list[_SemanticIssue] = Field(default_factory=list)
+
+        prompt = AgentPrompt(
+            system=(
+                "You are an SDLC Requirements & Feasibility Auditor. "
+                "Evaluate whether each Project Objective (OBJ-xxx) is realistic, proportional, "
+                "and aligned with the Project Description, and whether each Requirement (REQ-xxx) "
+                "is feasible and aligned with its parent Objective and Project Description. "
+                "Flag extreme over-engineering, infeasible scope (e.g., building an AGI model "
+                "just to print Hello World), or unrelated goals. "
+                "Return JSON matching the schema with an empty issues list if everything aligns."
+            ),
+            user=(
+                f"PROJECT DESCRIPTION:\n{desc_text}\n\n"
+                f"PROJECT OBJECTIVES:\n{obj_lines or '(none)'}\n\n"
+                f"REQUIREMENTS:\n{req_lines or '(none)'}"
+            ),
+            council_id="requirements",
+        )
+        try:
+            result = self._llm_gateway.invoke(
+                prompt,
+                response_model=_SemanticAlignmentReport,
+                model_profile=ModelProfile.REASONING,
+            )
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.warning("Semantic alignment check skipped: %s", exc)
+            return []
+
+        semantic_findings: list[DiagnosticFinding] = []
+        for issue in result.issues[:10]:
+            is_req = issue.item_id.upper().startswith("REQ-")
+            file_rel = (
+                "docs/sdlc/Requirements.md" if is_req else "docs/sdlc/ProjectObjective.md"
+            )
+            digest = hashlib.sha256(
+                f"CTRL-REQ-005:{issue.item_id}:{issue.reason}".encode()
+            ).hexdigest()
+            semantic_findings.append(
+                DiagnosticFinding(
+                    id=f"fnd-{uuid.uuid4().hex[:10]}",
+                    control_id="CTRL-REQ-005",
+                    rule_id="semantic_feasibility_alignment",
+                    stage="requirements",
+                    severity=issue.severity,
+                    gate_action="Block" if issue.severity == "error" else "Warn",
+                    status="open",
+                    message=f"{issue.item_id} feasibility/alignment issue: {issue.reason}",
+                    file=file_rel,
+                    range=DiagnosticRange(
+                        start=DiagnosticPosition(line=0, character=0),
+                        end=DiagnosticPosition(line=0, character=80),
+                    ),
+                    evidence_ref=f"sha256:{digest}",
+                    fingerprint=f"sha256:{digest}",
+                    tool="sdlc-project-governance",
+                    requirement_id=issue.item_id.upper() if is_req else None,
+                    remediation_hint=(
+                        "Revise the objective/requirement so it is feasible and proportional "
+                        "to ProjectDescription.md."
+                    ),
+                )
+            )
+        return semantic_findings
+
+    def init_project(self, request: ProjectInitRequest) -> ProjectInitResponse:
+        target_root = self._resolve_project_root(request.workspace_root)
+        rule_obj: CustomRule | None = None
+        if request.custom_rule is not None:
+            cr = request.custom_rule
+            rule_obj = CustomRule(
+                rule_id=cr.rule_id or "",
+                title=cr.title,
+                pattern=cr.pattern,
+                severity=cr.severity,
+                gate_action=cr.gate_action,
+                stage=cr.stage,
+                message=cr.message,
+            )
+        created, rules = init_project_governance(
+            target_root,
+            project_name=request.project_name,
+            description=request.description,
+            custom_rule=rule_obj,
+        )
+        self._record_blackboard(
+            stage="requirements",
+            source="project-init",
+            summary=(
+                f"Initialized SDLC governance ({len(created)} file(s) created, "
+                f"{len(rules)} custom rule(s) active)."
+            ),
+        )
+        return ProjectInitResponse(
+            created_files=created,
+            custom_rules_count=len(rules),
+            message=(
+                f"Initialized {len(created)} governance file(s). "
+                "Edit docs/sdlc/ProjectDescription.md, ProjectObjective.md, and Requirements.md, "
+                "then run @sdlc /requirements."
+            ),
+        )
+
+    def add_project_custom_rule(
+        self,
+        request: CustomComplianceRuleInput,
+    ) -> AddCustomRuleResponse:
+        target_root = self._resolve_project_root(request.workspace_root)
+        stored = add_custom_rule(
+            target_root,
+            CustomRule(
+                rule_id=request.rule_id or "",
+                title=request.title,
+                pattern=request.pattern,
+                severity=request.severity,
+                gate_action=request.gate_action,
+                stage=request.stage,
+                message=request.message,
+            ),
+        )
+        include_paths = (str(target_root),) if target_root != self._workspace_root else ()
+        files_scanned, _truncated, all_findings = self._run_codebase_sweep(
+            include_paths,
+            rules_root=target_root,
+        )
+        rule_findings = tuple(f for f in all_findings if f.control_id == stored.rule_id)
+        self._record_blackboard(
+            stage=stored.stage,
+            source=f"custom-rule:{stored.rule_id}",
+            summary=(
+                f"Added custom rule {stored.rule_id} ({stored.title}) and scanned "
+                f"{files_scanned} file(s): {len(rule_findings)} violation(s) found."
+            ),
+        )
+        return AddCustomRuleResponse(
+            rule_id=stored.rule_id,
+            title=stored.title,
+            files_scanned=files_scanned,
+            findings=rule_findings,
+        )
+
+    def validate_project_requirements_stage(
+        self,
+        request: ProjectRequirementsValidateRequest,
+    ) -> ProjectRequirementsValidateResponse:
+        target_root = self._resolve_project_root(request.workspace_root)
+        summary = validate_project_requirements(
+            target_root,
+            explain_target=request.explain_target,
+        )
+        semantic_findings = self._run_semantic_alignment_check(
+            target_root,
+            summary.objectives,
+            summary.requirements,
+        )
+        combined_findings = (*summary.findings, *semantic_findings)
+        stale_ids = [
+            fid
+            for fid, item in self._findings.items()
+            if item.tool == "sdlc-project-governance"
+        ]
+        for fid in stale_ids:
+            self._findings.pop(fid, None)
+        for finding in combined_findings:
+            self._findings[finding.id] = finding
+        self._record_blackboard(
+            stage="requirements",
+            source="requirements-validator",
+            summary=(
+                f"Validated {len(summary.objectives)} objective(s) and "
+                f"{len(summary.requirements)} requirement(s); "
+                f"added={len(summary.added_requirements)}, "
+                f"removed={len(summary.removed_requirements)}, "
+                f"findings={len(combined_findings)}."
+            ),
+        )
+        return ProjectRequirementsValidateResponse(
+            mode=self._mode,
+            authority=self._authority,
+            objectives_count=len(summary.objectives),
+            requirements_count=len(summary.requirements),
+            added_requirements=summary.added_requirements,
+            removed_requirements=summary.removed_requirements,
+            unaddressed_in_design=summary.unaddressed_in_design,
+            stale_in_design=summary.stale_in_design,
+            findings=combined_findings,
+            explanation=summary.explanation,
         )
 
     def get_principal_profile(self, session: AuthenticatedSession) -> PrincipalProfileResponse:

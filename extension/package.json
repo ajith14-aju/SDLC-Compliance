@@ -145,6 +145,14 @@
         "command": "council-sdlc.showPullRequestPanel",
         "title": "SDLC: Show Pull Request Gate Panel",
         "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "council-sdlc.initProject",
+        "title": "SDLC: Initialize Project Governance"
+      },
+      {
+        "command": "council-sdlc.addNewRule",
+        "title": "SDLC: Add Custom Compliance Rule"
       }
     ],
     "configuration": {
@@ -317,6 +325,10 @@
         "isSticky": false,
         "commands": [
           {
+            "name": "init",
+            "description": "Initialize ProjectDescription.md, ProjectObjective.md, Requirements.md, and optional custom compliance rules."
+          },
+          {
             "name": "requirements",
             "description": "Analyse the current or selected requirement (ambiguity, NFRs, acceptance criteria, REQ-ID)."
           },
@@ -359,6 +371,10 @@
           {
             "name": "explain",
             "description": "Explain a control ID or finding in plain language."
+          },
+          {
+            "name": "addNewRule",
+            "description": "Add a custom compliance rule to .sdlc/custom-rules.json and immediately validate the codebase against it."
           }
         ]
       }
@@ -386,7 +402,10 @@
               "description": "Workspace-relative or absolute path to the file."
             },
             "diff": {
-              "type": ["string", "null"],
+              "type": [
+                "string",
+                "null"
+              ],
               "description": "Optional unified diff to analyze instead of full file."
             }
           },

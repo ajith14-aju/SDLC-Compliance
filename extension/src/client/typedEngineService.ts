@@ -41,6 +41,12 @@ export type EvidenceBundleCreateResponse = components["schemas"]["EvidenceBundle
 export type EvidenceBundleReportResponse = components["schemas"]["EvidenceBundleReportResponse"];
 export type EvidenceBundleVerifyResponse = components["schemas"]["EvidenceBundleVerifyResponse"];
 export type EgressPolicyResponse = components["schemas"]["EgressPolicyResponse"];
+export type CustomComplianceRuleInput = components["schemas"]["CustomComplianceRuleInput"];
+export type ProjectInitRequest = components["schemas"]["ProjectInitRequest"];
+export type ProjectInitResponse = components["schemas"]["ProjectInitResponse"];
+export type AddCustomRuleResponse = components["schemas"]["AddCustomRuleResponse"];
+export type ProjectRequirementsValidateResponse =
+  components["schemas"]["ProjectRequirementsValidateResponse"];
 
 function buildClientOptions(
   settings: SdlcExtensionSettings,
@@ -265,6 +271,42 @@ export class TypedEngineService {
     const client = createGovernanceApiClient(buildClientOptions(settings, auth));
     const res = await client.GET("/v1/egress/policy");
     return unwrap(res, "Failed to fetch egress policy");
+  }
+
+  async initProjectGovernance(
+    settings: SdlcExtensionSettings,
+    auth: ResolvedAuthContext,
+    payload: ProjectInitRequest
+  ): Promise<ProjectInitResponse> {
+    const client = createGovernanceApiClient(buildClientOptions(settings, auth));
+    const res = await client.POST("/v1/project/init", { body: payload });
+    return unwrap(res, "Failed to initialize project governance");
+  }
+
+  async addProjectCustomRule(
+    settings: SdlcExtensionSettings,
+    auth: ResolvedAuthContext,
+    payload: CustomComplianceRuleInput
+  ): Promise<AddCustomRuleResponse> {
+    const client = createGovernanceApiClient(buildClientOptions(settings, auth));
+    const res = await client.POST("/v1/project/rules", { body: payload });
+    return unwrap(res, "Failed to add custom compliance rule");
+  }
+
+  async validateProjectRequirements(
+    settings: SdlcExtensionSettings,
+    auth: ResolvedAuthContext,
+    explainTarget?: string,
+    workspaceRoot?: string
+  ): Promise<ProjectRequirementsValidateResponse> {
+    const client = createGovernanceApiClient(buildClientOptions(settings, auth));
+    const res = await client.POST("/v1/project/requirements/validate", {
+      body: {
+        workspace_root: workspaceRoot ?? null,
+        explain_target: explainTarget ?? null
+      }
+    });
+    return unwrap(res, "Failed to validate project requirements");
   }
 
   async prepareEgress(

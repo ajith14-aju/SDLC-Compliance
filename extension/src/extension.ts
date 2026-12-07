@@ -1,4 +1,5 @@
 /** Council SDLC VS Code extension entrypoint. @req REQ-017 */
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { AuthService } from "./auth/authService.js";
@@ -87,6 +88,20 @@ export function activate(context: vscode.ExtensionContext): void {
     initialized = true;
 
     void showPrivacyNotice(context);
+    const rootFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (rootFolder && !fs.existsSync(path.join(rootFolder, "docs", "sdlc", "ProjectDescription.md"))) {
+      void vscode.window
+        .showInformationMessage(
+          "SDLC Governance docs not found for this workspace. Initialize ProjectDescription, ProjectObjective, and Requirements?",
+          "Initialize Project",
+          "Later"
+        )
+        .then((choice) => {
+          if (choice === "Initialize Project") {
+            void vscode.commands.executeCommand("council-sdlc.initProject");
+          }
+        });
+    }
     const diagManager = new SdlcDiagnosticsManager();
     const codeLensProvider = new SdlcCodeLensProvider();
     const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;

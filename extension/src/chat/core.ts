@@ -23,6 +23,12 @@ type GateStatusResponse = components["schemas"]["GateStatusResponse"];
 type GoNoGoReportResponse = components["schemas"]["GoNoGoReportResponse"];
 type RequirementAnalyzeResponse = components["schemas"]["RequirementAnalyzeResponse"];
 type TraceabilityChainResponse = components["schemas"]["TraceabilityChainResponse"];
+type CustomComplianceRuleInput = components["schemas"]["CustomComplianceRuleInput"];
+type ProjectInitRequest = components["schemas"]["ProjectInitRequest"];
+type ProjectInitResponse = components["schemas"]["ProjectInitResponse"];
+type AddCustomRuleResponse = components["schemas"]["AddCustomRuleResponse"];
+type ProjectRequirementsValidateResponse =
+  components["schemas"]["ProjectRequirementsValidateResponse"];
 
 export function prepareChatContextForModel(
   gate: EngineEgressGateClient,
@@ -32,6 +38,8 @@ export function prepareChatContextForModel(
 }
 
 export type SdlcSlashCommand =
+  | "init"
+  | "addNewRule"
   | "requirements"
   | "design"
   | "review"
@@ -91,6 +99,12 @@ export interface ChatEngineClient {
     ref?: string,
     includePaths?: readonly string[]
   ): AsyncGenerator<CouncilProgressEvent, void, unknown>;
+  initProjectGovernance?(payload: ProjectInitRequest): Promise<ProjectInitResponse>;
+  addProjectCustomRule?(payload: CustomComplianceRuleInput): Promise<AddCustomRuleResponse>;
+  validateProjectRequirements?(
+    explainTarget?: string,
+    workspaceRoot?: string
+  ): Promise<ProjectRequirementsValidateResponse>;
 }
 
 export interface ChatTurnContext {
@@ -190,6 +204,8 @@ export function routeNaturalPrompt(
 ): SdlcSlashCommand {
   const normalized = explicitCommand?.trim().toLowerCase();
   const valid: readonly SdlcSlashCommand[] = [
+    "init",
+    "addNewRule",
     "requirements",
     "design",
     "review",
@@ -202,11 +218,20 @@ export function routeNaturalPrompt(
     "analyze-codebase",
     "explain"
   ];
-  if (normalized && (valid as readonly string[]).includes(normalized)) {
-    return normalized as SdlcSlashCommand;
+  if (normalized) {
+    const matched = valid.find((cmd) => cmd.toLowerCase() === normalized);
+    if (matched) {
+      return matched;
+    }
   }
 
   const lower = prompt.toLowerCase();
+  if (/\b(init|initialize project|scaffold governance|new project)\b/.test(lower)) {
+    return "init";
+  }
+  if (/\b(addnewrule|add new rule|add custom rule|new compliance rule)\b/.test(lower)) {
+    return "addNewRule";
+  }
   if (/\b(pr ready|ready to merge|merge|gate|block|blocking)\b/.test(lower)) {
     return "gate";
   }
@@ -351,10 +376,159 @@ export async function handleSdlcChatTurn(
 
   try {
     switch (command) {
+      case "init": {
+        if (!deps.engine.initProjectGovernance) {
+          stream.markdown("Project initialization is not available in this engine client.");
+          return { command, usedLanguageModel: false, followups: [] };
+        }
+        stream.progress("Scaffolding ProjectDescription, ProjectObjective, and Requirements...");
+        const desc = ctx.prompt.trim() || undefined;
+        const initRes = await deps.engine.initProjectGovernance({
+          workspace_root: ctx.workspaceRoot ?? null,
+          project_name: "SDLC Project",
+          description: desc ?? null,
+          custom_rule: null
+        });
+        const filesList =
+          initRes.created_files.length > 0
+            ? initRes.created_files.map((f) => `- \`${f}\``).join("\n")
+            : "- All governance files already exist.";
+        stream.markdown(
+          `### Project Governance Initialized\n` +
+            `${initRes.message}\n\n` +
+            `**Files:**\n${filesList}\n` +
+            `- **Active Custom Rules:** ${String(initRes.custom_rules_count)}\n`
+        );
+        stream.button({
+          command: "council-sdlc.addNewRule",
+          title: "Add Custom Compliance Rule"
+        });
+        return {
+          command,
+          usedLanguageModel: false,
+          followups: [
+            { label: "Validate Requirements & Assign IDs", prompt: "", command: "requirements" },
+            { label: "Add Custom Rule", prompt: "No print statements | print\( | Avoid debug print() in production", command: "addNewRule" }
+          ]
+        };
+      }
+
+      case "addNewRule": {
+        if (!deps.engine.addProjectCustomRule) {
+          stream.markdown("Custom rule management is not available in this engine client.");
+          return { command, usedLanguageModel: false, followups: [] };
+        }
+        const raw = ctx.prompt.trim();
+        if (!raw) {
+          stream.markdown(
+            "### Add a Custom Compliance Rule\n" +
+              "Provide a rule as `Title | regex_or_pattern | violation message`, for example:\n" +
+              "`@sdlc /addNewRule No TODOs in prod | TODO: | Resolve TODO markers before release`\n\n" +
+              "Or click below to use the interactive wizard."
+          );
+          stream.button({
+            command: "council-sdlc.addNewRule",
+            title: "Open Add Custom Rule Wizard"
+          });
+          return { command, usedLanguageModel: false, followups: [] };
+        }
+        const parts = raw.split("|").map((s) => s.trim()).filter(Boolean);
+        const title = parts[0] ?? "Custom Compliance Rule";
+        const pattern = parts[1] ?? parts[0] ?? raw;
+        const message = parts[2] ?? `Violation of custom rule: ${title}`;
+        stream.progress(`Saving custom rule "${title}" and scanning codebase...`);
+        const ruleRes = await deps.engine.addProjectCustomRule({
+          workspace_root: ctx.workspaceRoot ?? null,
+          title,
+          pattern,
+          severity: "warning",
+          gate_action: "Warn",
+          stage: "security",
+          message
+        });
+        stream.markdown(
+          `### Custom Rule Saved & Validated: \`${ruleRes.rule_id}\`\n` +
+            `- **Title:** ${ruleRes.title}\n` +
+            `- **Files Scanned:** ${String(ruleRes.files_scanned)}\n` +
+            `- **Violations Found:** ${String(ruleRes.findings.length)}\n`
+        );
+        emitFindingList(stream, ruleRes.findings);
+        stream.button({
+          command: "council-sdlc.refreshViews",
+          title: "Refresh Findings & Gates"
+        });
+        return {
+          command,
+          usedLanguageModel: false,
+          followups: [
+            { label: "Check Gate Status", prompt: "", command: "gate" },
+            { label: "Generate Audit Report", prompt: "", command: "audit" }
+          ]
+        };
+      }
+
       case "requirements": {
+        const trimmedPrompt = ctx.prompt.trim();
+        const explainMatch = /^explain\s+(.+)$/i.exec(trimmedPrompt);
+        const isProjectValidate =
+          Boolean(deps.engine.validateProjectRequirements) &&
+          !ctx.selectionText &&
+          (trimmedPrompt.length === 0 ||
+            explainMatch !== null ||
+            /\b(project|objective|obj-|description|drift|validate|all)\b/i.test(trimmedPrompt));
+
+        if (isProjectValidate && deps.engine.validateProjectRequirements) {
+          const explainTarget = explainMatch?.[1]?.trim();
+          stream.progress(
+            explainTarget
+              ? `Explaining ${explainTarget} and checking alignment...`
+              : "Validating Description -> Objectives -> Requirements, drift, and design coverage..."
+          );
+          const vRes = await deps.engine.validateProjectRequirements(
+            explainTarget,
+            ctx.workspaceRoot
+          );
+          const driftLines: string[] = [];
+          if (vRes.added_requirements.length > 0) {
+            driftLines.push(`- **Added Requirements:** ${vRes.added_requirements.join(", ")}`);
+          }
+          if (vRes.removed_requirements.length > 0) {
+            driftLines.push(`- **Removed Requirements:** ${vRes.removed_requirements.join(", ")}`);
+          }
+          if (vRes.unaddressed_in_design.length > 0) {
+            driftLines.push(
+              `- **Unaddressed in Design Docs:** ${vRes.unaddressed_in_design.join(", ")}`
+            );
+          }
+          if (vRes.stale_in_design.length > 0) {
+            driftLines.push(`- **Stale in Design Docs:** ${vRes.stale_in_design.join(", ")}`);
+          }
+          stream.markdown(
+            `${formatModeAuthorityHeader(vRes.mode, vRes.authority)}\n\n` +
+              `### Project Requirements Governance\n` +
+              `- **Objectives Tracked:** ${String(vRes.objectives_count)} | **Requirements Tracked:** ${String(vRes.requirements_count)}\n` +
+              (driftLines.length > 0 ? `${driftLines.join("\n")}\n` : "") +
+              (vRes.explanation ? `\n#### Explanation\n${vRes.explanation}\n` : "")
+          );
+          emitFindingList(stream, vRes.findings);
+          stream.button({
+            command: "council-sdlc.refreshViews",
+            title: "Refresh Requirements & Gates"
+          });
+          return {
+            command,
+            usedLanguageModel: false,
+            followups: [
+              { label: "Explain OBJ-001", prompt: "explain OBJ-001", command: "requirements" },
+              { label: "Run Full Codebase Scan", prompt: "", command: "analyze-codebase" },
+              { label: "Check Gate", prompt: "", command: "gate" }
+            ]
+          };
+        }
+
         const reqId = resolveReqIdFromContext(ctx);
         stream.progress(`Requirements council: 3 agents debating ${reqId}, round 2/3`);
-        const reqText = ctx.selectionText ?? (ctx.prompt.trim() || undefined);
+        const reqText = ctx.selectionText ?? (trimmedPrompt || undefined);
         const res = await deps.engine.analyzeRequirement(reqId, reqText);
         stream.markdown(
           `${formatModeAuthorityHeader(res.mode, res.authority)}\n\n` +

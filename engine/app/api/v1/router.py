@@ -11,7 +11,9 @@ from fastapi.responses import StreamingResponse
 from app.api.v1.auth import AuthenticatedSession
 from app.api.v1.errors import PROBLEM_MEDIA_TYPE, ProblemDetails
 from app.api.v1.models import (
+    AddCustomRuleResponse,
     CapabilitiesResponse,
+    CustomComplianceRuleInput,
     EgressPolicyResponse,
     EgressPrepareRequest,
     EgressPrepareResponse,
@@ -34,6 +36,10 @@ from app.api.v1.models import (
     NotificationAckResponse,
     NotificationsListResponse,
     PrincipalProfileResponse,
+    ProjectInitRequest,
+    ProjectInitResponse,
+    ProjectRequirementsValidateRequest,
+    ProjectRequirementsValidateResponse,
     RequirementAnalyzeRequest,
     RequirementAnalyzeResponse,
     RequirementDetail,
@@ -393,6 +399,48 @@ def create_v1_router(
         """Return the read-only signed audit compliance report for an evidence bundle."""
         del session
         return service.get_evidence_bundle_report(bundle_id)
+
+    @router.post(
+        "/project/init",
+        response_model=ProjectInitResponse,
+        operation_id="initProjectGovernance",
+        tags=["requirements"],
+    )
+    def init_project_governance_route(
+        payload: ProjectInitRequest,
+        session: AuthenticatedSession = Depends(authenticate),  # noqa: B008
+    ) -> ProjectInitResponse:
+        """Scaffold ProjectDescription, ProjectObjective, Requirements, and custom rules."""
+        del session
+        return service.init_project(payload)
+
+    @router.post(
+        "/project/rules",
+        response_model=AddCustomRuleResponse,
+        operation_id="addProjectCustomRule",
+        tags=["governance"],
+    )
+    def add_project_custom_rule_route(
+        payload: CustomComplianceRuleInput,
+        session: AuthenticatedSession = Depends(authenticate),  # noqa: B008
+    ) -> AddCustomRuleResponse:
+        """Save a custom compliance rule and immediately validate the codebase against it."""
+        del session
+        return service.add_project_custom_rule(payload)
+
+    @router.post(
+        "/project/requirements/validate",
+        response_model=ProjectRequirementsValidateResponse,
+        operation_id="validateProjectRequirements",
+        tags=["requirements"],
+    )
+    def validate_project_requirements_route(
+        payload: ProjectRequirementsValidateRequest,
+        session: AuthenticatedSession = Depends(authenticate),  # noqa: B008
+    ) -> ProjectRequirementsValidateResponse:
+        """Assign OBJ/REQ IDs, verify alignment & drift, and check design-stage coverage."""
+        del session
+        return service.validate_project_requirements_stage(payload)
 
     @router.get(
         "/principals/me",

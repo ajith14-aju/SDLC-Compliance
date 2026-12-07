@@ -149,6 +149,12 @@ export function registerSdlcChatParticipant(
           engineService.createEvidenceBundle(settings, auth, engagementId, release),
         verifyEvidenceBundle: (bundleId) =>
           engineService.verifyEvidenceBundle(settings, auth, bundleId),
+        initProjectGovernance: (payload) =>
+          engineService.initProjectGovernance(settings, auth, payload),
+        addProjectCustomRule: (payload) =>
+          engineService.addProjectCustomRule(settings, auth, payload),
+        validateProjectRequirements: (explainTarget, workspaceRoot) =>
+          engineService.validateProjectRequirements(settings, auth, explainTarget, workspaceRoot),
         analyzeWorkspaceStream: (ref, includePaths) =>
           engineService.analyzeWorkspaceStream(settings, auth, ref, includePaths)
       };

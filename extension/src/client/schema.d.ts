@@ -388,6 +388,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/project/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Init Project Governance Route
+         * @description Scaffold ProjectDescription, ProjectObjective, Requirements, and custom rules.
+         */
+        post: operations["initProjectGovernance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/project/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Project Custom Rule Route
+         * @description Save a custom compliance rule and immediately validate the codebase against it.
+         */
+        post: operations["addProjectCustomRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/project/requirements/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Project Requirements Route
+         * @description Assign OBJ/REQ IDs, verify alignment & drift, and check design-stage coverage.
+         */
+        post: operations["validateProjectRequirements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/principals/me": {
         parameters: {
             query?: never;
@@ -513,6 +573,20 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AddCustomRuleResponse
+         * @description Result of adding a custom rule and validating the codebase against it.
+         */
+        AddCustomRuleResponse: {
+            /** Rule Id */
+            rule_id: string;
+            /** Title */
+            title: string;
+            /** Files Scanned */
+            files_scanned: number;
+            /** Findings */
+            findings: components["schemas"]["DiagnosticFinding"][];
+        };
+        /**
          * AuditBlackboardEntry
          * @description Immutable council or scanner log entry recorded on the governance blackboard.
          */
@@ -602,6 +676,39 @@ export interface components {
              *     ]
              */
             features: string[];
+        };
+        /**
+         * CustomComplianceRuleInput
+         * @description Custom project-level compliance rule definition.
+         */
+        CustomComplianceRuleInput: {
+            /** Workspace Root */
+            workspace_root?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Title */
+            title: string;
+            /** Pattern */
+            pattern: string;
+            /**
+             * Severity
+             * @default warning
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "information" | "hint";
+            /**
+             * Gate Action
+             * @default Warn
+             * @enum {string}
+             */
+            gate_action: "Block" | "Warn" | "Info";
+            /**
+             * Stage
+             * @default security
+             */
+            stage: string;
+            /** Message */
+            message: string;
         };
         /**
          * DiagnosticFinding
@@ -1370,6 +1477,76 @@ export interface components {
              * @default []
              */
             errors: components["schemas"]["ValidationIssue"][];
+        };
+        /**
+         * ProjectInitRequest
+         * @description Request to scaffold the 3 SDLC governance docs and optional custom rule.
+         */
+        ProjectInitRequest: {
+            /** Workspace Root */
+            workspace_root?: string | null;
+            /**
+             * Project Name
+             * @default New Project
+             */
+            project_name: string;
+            /** Description */
+            description?: string | null;
+            custom_rule?: components["schemas"]["CustomComplianceRuleInput"] | null;
+        };
+        /**
+         * ProjectInitResponse
+         * @description Result of scaffolding project governance files.
+         */
+        ProjectInitResponse: {
+            /** Created Files */
+            created_files: string[];
+            /** Custom Rules Count */
+            custom_rules_count: number;
+            /** Message */
+            message: string;
+        };
+        /**
+         * ProjectRequirementsValidateRequest
+         * @description Request to validate Description -> OBJ -> REQ alignment and drift.
+         */
+        ProjectRequirementsValidateRequest: {
+            /** Workspace Root */
+            workspace_root?: string | null;
+            /** Explain Target */
+            explain_target?: string | null;
+        };
+        /**
+         * ProjectRequirementsValidateResponse
+         * @description Validation result for project objectives, requirements, drift, and design coverage.
+         */
+        ProjectRequirementsValidateResponse: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "ci" | "server" | "model_b";
+            /**
+             * Authority
+             * @enum {string}
+             */
+            authority: "advisory" | "authoritative";
+            /** Objectives Count */
+            objectives_count: number;
+            /** Requirements Count */
+            requirements_count: number;
+            /** Added Requirements */
+            added_requirements: string[];
+            /** Removed Requirements */
+            removed_requirements: string[];
+            /** Unaddressed In Design */
+            unaddressed_in_design: string[];
+            /** Stale In Design */
+            stale_in_design: string[];
+            /** Findings */
+            findings: components["schemas"]["DiagnosticFinding"][];
+            /** Explanation */
+            explanation?: string | null;
         };
         /**
          * RequirementAnalyzeRequest
@@ -3447,6 +3624,288 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceBundleReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    initProjectGovernance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectInitResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    addProjectCustomRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomComplianceRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddCustomRuleResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    validateProjectRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRequirementsValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRequirementsValidateResponse"];
                 };
             };
             /** @description Bad Request */

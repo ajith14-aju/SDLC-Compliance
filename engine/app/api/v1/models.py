@@ -617,3 +617,76 @@ class CapabilitiesResponse(BaseModel):
         "rate_limiting",
         "pagination",
     )
+
+
+class CustomComplianceRuleInput(BaseModel):
+    """Custom project-level compliance rule definition."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+    workspace_root: str | None = Field(default=None, max_length=500)
+    rule_id: str | None = Field(default=None, max_length=64)
+    title: str = Field(min_length=2, max_length=160)
+    pattern: str = Field(min_length=1, max_length=300)
+    severity: Literal["error", "warning", "information", "hint"] = "warning"
+    gate_action: Literal["Block", "Warn", "Info"] = "Warn"
+    stage: str = Field(default="security", min_length=2, max_length=64)
+    message: str = Field(min_length=2, max_length=400)
+
+
+class ProjectInitRequest(BaseModel):
+    """Request to scaffold the 3 SDLC governance docs and optional custom rule."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+    workspace_root: str | None = Field(default=None, max_length=500)
+    project_name: str = Field(default="New Project", min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=4000)
+    custom_rule: CustomComplianceRuleInput | None = None
+
+
+class ProjectInitResponse(BaseModel):
+    """Result of scaffolding project governance files."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    created_files: tuple[str, ...]
+    custom_rules_count: int = Field(ge=0)
+    message: str
+
+
+class AddCustomRuleResponse(BaseModel):
+    """Result of adding a custom rule and validating the codebase against it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rule_id: str
+    title: str
+    files_scanned: int = Field(ge=0)
+    findings: tuple[DiagnosticFinding, ...]
+
+
+class ProjectRequirementsValidateRequest(BaseModel):
+    """Request to validate Description -> OBJ -> REQ alignment and drift."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+    workspace_root: str | None = Field(default=None, max_length=500)
+    explain_target: str | None = Field(default=None, max_length=160)
+
+
+class ProjectRequirementsValidateResponse(BaseModel):
+    """Validation result for project objectives, requirements, drift, and design coverage."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    mode: ApiRunMode
+    authority: ApiAuthority
+    objectives_count: int = Field(ge=0)
+    requirements_count: int = Field(ge=0)
+    added_requirements: tuple[str, ...]
+    removed_requirements: tuple[str, ...]
+    unaddressed_in_design: tuple[str, ...]
+    stale_in_design: tuple[str, ...]
+    findings: tuple[DiagnosticFinding, ...]
+    explanation: str | None = None
