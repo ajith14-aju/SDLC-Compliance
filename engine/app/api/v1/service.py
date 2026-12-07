@@ -1578,10 +1578,13 @@ class DefaultEngineApiService:
         )
 
     def _resolve_project_root(self, requested_root: str | None) -> Path:
-        if requested_root and requested_root.strip():
-            candidate = Path(requested_root.strip()).expanduser()
-            if self._mode == "local" and candidate.exists() and candidate.is_dir():
-                return candidate.resolve()
+        if requested_root and requested_root.strip() and "\x00" not in requested_root:
+            try:
+                candidate = Path(requested_root.strip()).expanduser()
+                if self._mode == "local" and candidate.exists() and candidate.is_dir():
+                    return candidate.resolve()
+            except (OSError, ValueError):
+                return self._workspace_root
         return self._workspace_root
 
     def _run_semantic_alignment_check(
@@ -1590,7 +1593,10 @@ class DefaultEngineApiService:
         summary_objs: Sequence[object],
         summary_reqs: Sequence[object],
     ) -> list[DiagnosticFinding]:
-        if self._llm_gateway is None or (not summary_objs and not summary_reqs):
+        gateway = (
+            self._llm_gateway_provider() if self._llm_gateway_provider is not None else None
+        )
+        if gateway is None or (not summary_objs and not summary_reqs):
             return []
         desc_path = target_root / "docs" / "sdlc" / "ProjectDescription.md"
         if not desc_path.exists():
@@ -1599,14 +1605,18 @@ class DefaultEngineApiService:
         if not desc_text:
             return []
 
-        obj_lines = "\n".join(
-            f"- {getattr(o, 'obj_id', '')}: {getattr(o, 'text', '')}" for o in summary_objs[:20]
-        )
-        req_lines = "\n".join(
-            f"- {getattr(r, 'req_id', '')} ({getattr(r, 'parent_obj_id', 'NONE')}): "
-            f"{getattr(r, 'text', '')}"
+        obj_items = [
+            {"id": str(getattr(o, "obj_id", "")), "text": str(getattr(o, "text", ""))}
+            for o in summary_objs[:20]
+        ]
+        req_items = [
+            {
+                "id": str(getattr(r, "req_id", "")),
+                "parent_obj_id": getattr(r, "parent_obj_id", None),
+                "text": str(getattr(r, "text", "")),
+            }
             for r in summary_reqs[:30]
-        )
+        ]
 
         class _SemanticIssue(BaseModel):
             model_config = ConfigDict(extra="ignore")
@@ -1618,9 +1628,13 @@ class DefaultEngineApiService:
             model_config = ConfigDict(extra="ignore")
             issues: list[_SemanticIssue] = Field(default_factory=list)
 
+        profile: ModelProfile = "reasoning"
         prompt = AgentPrompt(
-            system=(
-                "You are an SDLC Requirements & Feasibility Auditor. "
+            agent_id="analyzer",
+            model=get_model_name(profile),
+            phase="analysis",
+            remaining_token_budget=512,
+            instructions=(
                 "Evaluate whether each Project Objective (OBJ-xxx) is realistic, proportional, "
                 "and aligned with the Project Description, and whether each Requirement (REQ-xxx) "
                 "is feasible and aligned with its parent Objective and Project Description. "
@@ -1628,21 +1642,27 @@ class DefaultEngineApiService:
                 "just to print Hello World), or unrelated goals. "
                 "Return JSON matching the schema with an empty issues list if everything aligns."
             ),
-            user=(
-                f"PROJECT DESCRIPTION:\n{desc_text}\n\n"
-                f"PROJECT OBJECTIVES:\n{obj_lines or '(none)'}\n\n"
-                f"REQUIREMENTS:\n{req_lines or '(none)'}"
+            objective="Detect infeasible or misaligned project objectives and requirements.",
+            scope="ProjectDescription.md, ProjectObjective.md, and Requirements.md alignment.",
+            stop_condition="Return a JSON object with an issues list.",
+            data_block=json.dumps(
+                {
+                    "project_description": desc_text,
+                    "objectives": obj_items,
+                    "requirements": req_items,
+                },
+                ensure_ascii=True,
+                separators=(",", ":"),
             ),
-            council_id="requirements",
+            context_block="Advisory requirements feasibility and scope-alignment check.",
+            enable_thinking=False,
         )
         try:
-            result = self._llm_gateway.invoke(
-                prompt,
-                response_model=_SemanticAlignmentReport,
-                model_profile=ModelProfile.REASONING,
-            )
+            result = gateway.complete(prompt, _SemanticAlignmentReport)
         except Exception as exc:  # noqa: BLE001
             _LOGGER.warning("Semantic alignment check skipped: %s", exc)
+            return []
+        if not isinstance(result, _SemanticAlignmentReport):
             return []
 
         semantic_findings: list[DiagnosticFinding] = []

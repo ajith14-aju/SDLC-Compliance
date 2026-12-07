@@ -624,7 +624,7 @@ class CustomComplianceRuleInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
-    workspace_root: str | None = Field(default=None, max_length=500)
+    workspace_root: str | None = Field(default=None, max_length=240)
     rule_id: str | None = Field(default=None, max_length=64)
     title: str = Field(min_length=2, max_length=160)
     pattern: str = Field(min_length=1, max_length=300)
@@ -639,7 +639,7 @@ class ProjectInitRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
-    workspace_root: str | None = Field(default=None, max_length=500)
+    workspace_root: str | None = Field(default=None, max_length=240)
     project_name: str = Field(default="New Project", min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=4000)
     custom_rule: CustomComplianceRuleInput | None = None
@@ -671,7 +671,7 @@ class ProjectRequirementsValidateRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
-    workspace_root: str | None = Field(default=None, max_length=500)
+    workspace_root: str | None = Field(default=None, max_length=240)
     explain_target: str | None = Field(default=None, max_length=160)
 
 
